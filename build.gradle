@@ -54,7 +54,11 @@ repositories {
 }
 
 dependencies {
-    // Gateways to Eternity for 1.21.1 (NeoForge). Placebo is pulled in transitively from the same maven.
+    // Placebo - the core library Gateways to Eternity is built on (not declared in GTE's POM,
+    // so it must be added explicitly for compilation).
+    implementation "dev.shadowsoffire:Placebo:${minecraft_version}-${placebo_version}"
+
+    // Gateways to Eternity for 1.21.1 (NeoForge).
     implementation "dev.shadowsoffire:GatewaysToEternity:${minecraft_version}-${gte_version}"
 
     // Alternative dependency if the Shadows-of-Fire maven is unreachable
