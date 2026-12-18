@@ -11,7 +11,7 @@
           "modifiers": [
             {
               "type": "gateways:gear_set",
-              "gear_set": "gateways:leather"
+              "gear_set": "gateways:chain_with_bow"
             }
           ]
         }
@@ -59,7 +59,7 @@
           "modifiers": [
             {
               "type": "gateways:gear_set",
-              "gear_set": "gateways:diamond"
+              "gear_set": "gateways:iron"
             }
           ]
         },

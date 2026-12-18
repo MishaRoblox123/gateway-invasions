@@ -53,7 +53,7 @@
           "modifiers": [
             {
               "type": "gateways:gear_set",
-              "gear_set": "gateways:diamond"
+              "gear_set": "gateways:iron"
             }
           ]
         },
@@ -81,7 +81,7 @@
           "modifiers": [
             {
               "type": "gateways:gear_set",
-              "gear_set": "gateways:netherite"
+              "gear_set": "gateways:iron_with_diamond"
             }
           ]
         }
