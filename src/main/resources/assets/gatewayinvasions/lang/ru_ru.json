@@ -12,10 +12,6 @@
   "cmd.gatewayinvasions.status.player": "- %s: %s/%s игровых дней до портала",
   "cmd.gatewayinvasions.status.pending": "- Запланированный портал на %s (%s), открытие через %s мин.",
   "cmd.gatewayinvasions.players_only": "Эта команда доступна только игроку.",
-  "cmd.gatewayinvasions.spawned": "Портал заспавнен поблизости.",
-  "cmd.gatewayinvasions.spawned_tier": "Портал заспавнен поблизости (сложность: %s).",
-  "cmd.gatewayinvasions.difficulty.basic": "базовая",
-  "cmd.gatewayinvasions.difficulty.normal": "нормальная",
-  "cmd.gatewayinvasions.difficulty.hard": "сложная",
+  "cmd.gatewayinvasions.spawned_all": "Открыто порталов: %s (для всех игроков).",
   "cmd.gatewayinvasions.spawn_failed": "Не удалось найти безопасное место для портала."
 }

@@ -49,8 +49,9 @@ survives server restarts.
 ## Commands (permission level 2)
 
 - `/gatewayinvasions status` – day counters and scheduled portals,
-- `/gatewayinvasions spawn` – open a portal right now (testing); the difficulty tier is rolled from play time.
-- `/gatewayinvasions spawn basic|normal|hard` – open a portal with an explicit difficulty (tier 1/2/3).
+- `/gatewayinvasions spawn` – open portals for every online player right away (players within
+  `mergePortalRadius` share one portal); the difficulty tier is rolled from play time.
+- `/gatewayinvasions spawn basic|normal|hard` – same, with an explicit difficulty (tier 1/2/3).
 
 ## Building
 

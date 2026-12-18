@@ -12,10 +12,6 @@
   "cmd.gatewayinvasions.status.player": "- %s: %s/%s in-game days until their portal",
   "cmd.gatewayinvasions.status.pending": "- Scheduled portal at %s (%s), opening in %s minute(s)",
   "cmd.gatewayinvasions.players_only": "This command must be run by a player.",
-  "cmd.gatewayinvasions.spawned": "Gateway spawned nearby.",
-  "cmd.gatewayinvasions.spawned_tier": "Gateway spawned nearby (%s difficulty).",
-  "cmd.gatewayinvasions.difficulty.basic": "basic",
-  "cmd.gatewayinvasions.difficulty.normal": "normal",
-  "cmd.gatewayinvasions.difficulty.hard": "hard",
+  "cmd.gatewayinvasions.spawned_all": "Opened %s Gateway portal(s) for all players.",
   "cmd.gatewayinvasions.spawn_failed": "Could not find a safe spot for the Gateway nearby."
 }

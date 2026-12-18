@@ -18,9 +18,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * Debug/admin commands under {@code /gatewayinvasions}:
  * <ul>
  *   <li>{@code status} - shows each online player's day counter and scheduled portals,</li>
- *   <li>{@code spawn} - opens a portal 20-40 blocks from the executor right away, with an
- *       optional difficulty: {@code basic} (tier 1), {@code normal} (tier 2) or
- *       {@code hard} (tier 3); without an argument the tier is rolled from play time.</li>
+ *   <li>{@code spawn} - opens portals for every online player right away (nearby players
+ *       merge into one portal), with an optional difficulty: {@code basic} (tier 1),
+ *       {@code normal} (tier 2) or {@code hard} (tier 3); without an argument the tier is
+ *       rolled from play time.</li>
  * </ul>
  */
 public class InvasionCommand {
@@ -54,31 +55,19 @@ public class InvasionCommand {
     }
 
     /**
+     * Opens portals for every online player (nearby players merge into one portal),
+     * or a single tier when specified.
+     *
      * @param forcedTier 0 = automatic tier from play time; 1-3 = basic/normal/hard.
      */
     private static int spawn(CommandSourceStack source, int forcedTier) {
-        ServerPlayer player = source.getPlayer();
-        if (player == null) {
-            source.sendFailure(Component.translatable("cmd.gatewayinvasions.players_only"));
-            return 0;
-        }
-        boolean ok = InvasionScheduler.forceSpawn(player.serverLevel(), player, forcedTier);
-        if (ok) {
-            if (forcedTier > 0) {
-                source.sendSuccess(() -> Component.translatable("cmd.gatewayinvasions.spawned_tier",
-                    Component.translatable("cmd.gatewayinvasions.difficulty." + switch (forcedTier) {
-                        case 1 -> "basic";
-                        case 2 -> "normal";
-                        default -> "hard";
-                    })), true);
-            }
-            else {
-                source.sendSuccess(() -> Component.translatable("cmd.gatewayinvasions.spawned"), true);
-            }
+        int opened = InvasionScheduler.forceSpawnForAll(source.getServer(), forcedTier);
+        if (opened > 0) {
+            source.sendSuccess(() -> Component.translatable("cmd.gatewayinvasions.spawned_all", opened), true);
         }
         else {
             source.sendFailure(Component.translatable("cmd.gatewayinvasions.spawn_failed"));
         }
-        return ok ? Command.SINGLE_SUCCESS : 0;
+        return opened > 0 ? Command.SINGLE_SUCCESS : 0;
     }
 }

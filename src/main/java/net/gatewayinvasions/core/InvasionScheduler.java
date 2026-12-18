@@ -214,24 +214,48 @@ public class InvasionScheduler {
         }
     }
 
-    /** Opens the portal immediately at a computed position (used by the test command). */
-    public static boolean forceSpawn(ServerLevel level, ServerPlayer anchor) {
-        return forceSpawn(level, anchor, 0);
-    }
-
     /**
-     * Opens the portal immediately with an explicit difficulty tier.
+     * Opens portals immediately for every online player, used by the test command.
+     * Players within {@code mergePortalRadius} of each other share one portal placed
+     * near the group centroid, exactly like the scheduled daily invasions.
      *
      * @param forcedTier 0 = automatic tier from play time; 1-3 = basic/normal/hard
+     * @return the number of portals opened
      */
-    public static boolean forceSpawn(ServerLevel level, ServerPlayer anchor, int forcedTier) {
-        net.minecraft.util.RandomSource random = level.getRandom();
-        PortalPlacer.SpawnTarget target = PortalPlacer.findSpawnPos(level, anchor.position(),
-            Config.PORTAL_DISTANCE_MIN.get(), Config.PORTAL_DISTANCE_MAX.get(), random);
-        if (target == null) {
-            return false;
+    public static int forceSpawnForAll(MinecraftServer server, int forcedTier) {
+        List<ServerPlayer> online = new ArrayList<>(server.getPlayerList().getPlayers());
+        List<List<ServerPlayer>> clusters = PlayerClusterer.cluster(online, Config.MERGE_PORTAL_RADIUS.get());
+
+        int spawned = 0;
+        for (List<ServerPlayer> cluster : clusters) {
+            ServerLevel level = cluster.get(0).serverLevel();
+
+            double cx = 0;
+            double cz = 0;
+            List<ServerPlayer> members = new ArrayList<>();
+            for (ServerPlayer p : cluster) {
+                if (p.serverLevel() == level) {
+                    members.add(p);
+                    cx += p.getX();
+                    cz += p.getZ();
+                }
+            }
+            if (members.isEmpty()) {
+                continue;
+            }
+            cx /= members.size();
+            cz /= members.size();
+
+            PortalPlacer.SpawnTarget target = PortalPlacer.findSpawnPos(level, new Vec3(cx, 0, cz),
+                Config.PORTAL_DISTANCE_MIN.get(), Config.PORTAL_DISTANCE_MAX.get(), level.getRandom());
+            if (target == null) {
+                continue;
+            }
+            level.playSound(null, target.pos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 1.0F, 0.6F);
+            if (GatewaySpawner.spawnGateway(level, target.pos(), members, target.needsPlatform(), forcedTier)) {
+                spawned++;
+            }
         }
-        level.playSound(null, target.pos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 1.0F, 0.6F);
-        return GatewaySpawner.spawnGateway(level, target.pos(), List.of(anchor), target.needsPlatform(), forcedTier);
+        return spawned;
     }
 }
