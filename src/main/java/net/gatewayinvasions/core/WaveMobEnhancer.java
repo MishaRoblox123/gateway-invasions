@@ -30,6 +30,7 @@ public class WaveMobEnhancer {
     public static final String TAG = "gatewayinvasions_wave";
 
     private static final double AGGRO_RANGE = 64.0;
+    private static final double AGGRO_RANGE_SQ = AGGRO_RANGE * AGGRO_RANGE;
     private static final int RETARGET_INTERVAL_TICKS = 40;
 
     @SubscribeEvent
@@ -39,14 +40,14 @@ public class WaveMobEnhancer {
             return;
         }
         mob.addTag(TAG);
-        if (mob instanceof Mob m) {
-            retarget(m);
+        if (mob instanceof Mob m && m.level() instanceof ServerLevel level) {
+            retarget(m, level);
         }
     }
 
     @SubscribeEvent
     public void onLivingFall(LivingFallEvent event) {
-        if (!event.getEntity().level().isClientSide && event.getEntity().hasTag(TAG)) {
+        if (!event.getEntity().level().isClientSide && event.getEntity().getTags().contains(TAG)) {
             event.setCanceled(true);
         }
     }
@@ -65,17 +66,27 @@ public class WaveMobEnhancer {
             }
 
             AABB box = new AABB(portal.pos()).inflate(AGGRO_RANGE);
-            List<Mob> mobs = level.getEntitiesOfClass(Mob.class, box, mob -> mob.hasTag(TAG));
+            List<Mob> mobs = level.getEntitiesOfClass(Mob.class, box, mob -> mob.getTags().contains(TAG));
             for (Mob mob : mobs) {
-                retarget(mob);
+                retarget(mob, level);
             }
         }
     }
 
     /** Points the mob at the closest player so it never loses track of its prey. */
-    private void retarget(Mob mob) {
-        ServerPlayer target = mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), AGGRO_RANGE,
-            entity -> entity instanceof ServerPlayer player && player.isAlive() && !player.isSpectator());
+    private void retarget(Mob mob, ServerLevel level) {
+        ServerPlayer target = null;
+        double bestDistanceSq = AGGRO_RANGE_SQ;
+        for (ServerPlayer player : level.players()) {
+            if (!player.isAlive() || player.isSpectator()) {
+                continue;
+            }
+            double distanceSq = player.distanceToSqr(mob);
+            if (distanceSq < bestDistanceSq) {
+                bestDistanceSq = distanceSq;
+                target = player;
+            }
+        }
         if (target != null) {
             mob.setTarget(target);
         }
@@ -84,7 +95,7 @@ public class WaveMobEnhancer {
     /** Removes the enhancement tag from wave mobs around a portal that just ended. */
     public static void clearTags(ServerLevel level, net.minecraft.core.BlockPos pos) {
         AABB box = new AABB(pos).inflate(AGGRO_RANGE);
-        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.hasTag(TAG))) {
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.getTags().contains(TAG))) {
             entity.removeTag(TAG);
         }
     }
