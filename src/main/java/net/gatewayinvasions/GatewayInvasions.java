@@ -34,11 +34,14 @@ public class GatewayInvasions {
         container.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT);
         container.registerConfig(ModConfig.Type.SERVER, Config.SERVER);
 
+        // ModConfigEvent lives on the FML mod bus, not the NeoForge game bus.
+        modBus.addListener(DynamicGatewayDatapack::onConfigReloaded);
+
         modBus.addListener(this::commonSetup);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        // Game-bus handlers: scheduling, FX reactions, markers and datapack generation.
+        // Game-bus handlers: scheduling, FX reactions and markers.
         NeoForge.EVENT_BUS.register(new InvasionScheduler());
         NeoForge.EVENT_BUS.register(new GateEventHandler());
         NeoForge.EVENT_BUS.register(new PortalMarker());

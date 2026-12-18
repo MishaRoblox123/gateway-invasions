@@ -50,12 +50,15 @@ public class DynamicGatewayDatapack {
         this.write(event.getServer());
     }
 
-    @SubscribeEvent
-    public void onConfigReloaded(ModConfigEvent.Reloading event) {
+    /**
+     * Mod-bus listener (registered via {@code modBus.addListener} in the mod constructor):
+     * {@link ModConfigEvent} is an FML mod-bus event and must not be registered on the game bus.
+     */
+    public static void onConfigReloaded(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() == Config.SERVER) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
             if (server != null) {
-                this.write(server);
+                new DynamicGatewayDatapack().write(server);
             }
         }
     }
