@@ -136,13 +136,10 @@ public final class GatewaySpawner {
             }
         }
 
-        // Fallback: prefer a gateway from this mod's namespace, then anything.
-        return GatewayRegistry.INSTANCE.getKeys().stream()
-            .filter(id -> id.getNamespace().equals(GatewayInvasions.MODID))
-            .findFirst()
-            .or(() -> GatewayRegistry.INSTANCE.getKeys().stream().findFirst())
-            .map(GatewayRegistry.INSTANCE::holder)
-            .orElseGet(() -> GatewayRegistry.INSTANCE.emptyHolder());
+        // Hard guard: never fall back to foreign gateways (e.g. GTE's own Endless gateways).
+        // If none of this addon's definitions is bound, abort the spawn instead.
+        GatewayInvasions.LOGGER.error("None of this addon's Gateway definitions is bound; aborting portal spawn.");
+        return GatewayRegistry.INSTANCE.emptyHolder();
     }
 
     /** The addon-owned gateway candidates per difficulty tier, with selection weights. */
