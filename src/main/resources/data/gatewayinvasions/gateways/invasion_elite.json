@@ -1,7 +1,7 @@
 {
   "type": "gateways:normal",
   "size": "LARGE",
-  "color": 12255232,
+  "color": "0xBB0000",
   "waves": [
     {
       "entities": [

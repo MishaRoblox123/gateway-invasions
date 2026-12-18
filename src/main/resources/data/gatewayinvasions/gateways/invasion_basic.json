@@ -1,7 +1,7 @@
 {
   "type": "gateways:normal",
   "size": "MEDIUM",
-  "color": 8323072,
+  "color": "0x800000",
   "waves": [
     {
       "entities": [
