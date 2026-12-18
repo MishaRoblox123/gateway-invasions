@@ -17,12 +17,20 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
    minute before, then `GatewaySpawner` opens the portal exactly like GTE's own Gate Pearl:
    `GatewayRegistry` → `DynamicHolder<Gateway>` → `createEntity()` → spacing/collision checks →
    `addFreshEntity()` + `onGateCreated()`.
-5. **Waves & rewards** – the portal uses a weighted-random Gateway definition from `pool.gateways`:
-   - `gatewayinvasions:dynamic` – generated from the config waves/rewards (written as a world datapack,
-     applied on `/reload` or restart),
-   - `gatewayinvasions:invasion_basic` / `gatewayinvasions:invasion_elite` – shipped defaults,
-   - any third-party Gateway id (`<gateway_id>;<weight>`).
-6. **UX** – boss bar with wave progress (GTE's own, toggled via `enableBossBar`), opening sound/particles
+5. **Difficulty tiers** – every player also has a never-reset *total survived days* counter.
+   It selects the difficulty tier of the portal (the highest tier of the group wins):
+   - **Tier 1** (days 1–33): zombie, skeleton, spider, zombie villager → gateways `dynamic_tier1` / `invasion_basic`
+   - **Tier 2** (days 34–66): pillager, witch, creeper, drowned → gateway `dynamic_tier2`
+   - **Tier 3** (days 67+): enderman, ravager, endermite → gateways `dynamic_tier3` / `invasion_elite`
+
+   All mob pools and thresholds are configurable; all mobs are vanilla Overworld spawns and all
+   gateways are `gateways:normal` (an Endless Gateway can never be selected).
+6. **End of invasions** – at `difficulty.endDay` (default 99) total survived days portals stop
+   opening for that player entirely, with a warning `endWarningDays` (default 5) days earlier.
+7. **Waves & rewards** – each generated gateway has `waves.count` waves; every wave picks one
+   weighted-random entry from the tier's pool (gear set by `equipmentLevel`, HP by `hpMultiplier`).
+   Completion rewards are rolled from the `rewards` slots.
+8. **UX** – boss bar with wave progress (GTE's own, toggled via `enableBossBar`), opening sound/particles
    (`GateEvent.Opened`), completion/failure chat (`GateEvent.Completed` / `GateEvent.Failed`), a vertical
    particle marker above open portals and coordinate chat reminders while nobody is nearby.
 
@@ -55,17 +63,19 @@ comment in `build.gradle`.
 | `daysBetweenPortals` | `3` | In-game days per player between portals |
 | `placement.portalDistanceMin/Max` | `20` / `40` | Portal distance from the player/group centroid |
 | `placement.mergePortalRadius` | `100` | Players closer than this share one portal |
+| `difficulty.tier1EndDay` / `tier2EndDay` | `33` / `66` | Day thresholds of the mob tiers |
+| `difficulty.endDay` | `99` | Total survived day after which portals stop opening |
+| `difficulty.endWarningDays` | `5` | Days before `endDay` of the "invasions ending" warning |
 | `ux.warningMinutes` | `5` | Lead time of the chat warning |
 | `ux.markerIntervalSeconds` | `30` | Marker particle interval |
 | `ux.markerReminderMinutes` | `5` | Chat reminder interval while nobody is near |
 | `ux.enableBossBar` | `true` | Boss bar with wave progress |
 | `ux.enableParticles` / `enableSound` / `enableChat` | `true` | FX toggles |
-| `waves.count` | `4` | Number of waves in the dynamic gateway |
+| `waves.count` | `4` | Number of waves in each generated gateway |
 | `waves.maxWaveTime` / `setupTime` | `900` / `100` | Wave timers (ticks) |
 | `waves.size` | `1` | Portal size (0 SMALL, 1 MEDIUM, 2 LARGE) |
-| `waves.slotN.mobId` / `count` / `equipmentLevel` / `weight` / `hpMultiplier` | see file | Wave entries; each wave picks one entry weighted by `weight` (0 = disabled). `equipmentLevel`: 0 none, 1 leather, 2 iron, 3 diamond, 4 netherite (GTE gear sets) |
+| `waves.tier1/2/3.slotN.mobId` / `count` / `equipmentLevel` / `weight` / `hpMultiplier` | see file | Wave entries per tier; each wave picks one entry weighted by `weight` (0 = disabled). `equipmentLevel`: 0 none, 1 leather, 2 iron, 3 diamond, 4 netherite (GTE gear sets) |
 | `rewards.count` + `rewards.slotN.itemId` / `chance` / `minCount` / `maxCount` | see file | Completion rewards rolled per gateway generation |
-| `pool.gateways` | list | Weighted Gateway selection pool (`<gateway_id>;<weight>`) |
 
 ### Client
 

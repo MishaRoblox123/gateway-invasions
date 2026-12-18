@@ -56,7 +56,8 @@ public final class GatewaySpawner {
      * @return true if the portal was spawned
      */
     public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets) {
-        DynamicHolder<Gateway> holder = pickGateway(level);
+        int tier = tierForGroup(level, targets);
+        DynamicHolder<Gateway> holder = pickGateway(level, tier);
         if (!holder.isBound()) {
             GatewayInvasions.LOGGER.error("No bound Gateway definition could be resolved; skipping portal spawn.");
             return false;
@@ -97,28 +98,30 @@ public final class GatewaySpawner {
     }
 
     /**
-     * Weighted pick from the configured pool ({@code "id;weight"} entries). Entries whose
-     * id is not currently bound (missing datapack, not yet reloaded) are skipped. Falls
-     * back to any available definition, preferring this mod's namespace.
+     * Resolves the difficulty tier for a portal group: the highest tier among the
+     * participating players, based on their total survived days.
      */
-    private static DynamicHolder<Gateway> pickGateway(ServerLevel level) {
+    private static int tierForGroup(ServerLevel level, List<ServerPlayer> targets) {
+        InvasionWorldData data = InvasionWorldData.get(level.getServer());
+        int tier = 1;
+        for (ServerPlayer target : targets) {
+            tier = Math.max(tier, Config.tierForDays(data.getTotalDays(target.getUUID())));
+        }
+        return tier;
+    }
+
+    /**
+     * Weighted pick among this addon's own Gateway definitions for the given difficulty
+     * tier. All of them are {@code gateways:normal}, so an Endless Gateway can never be
+     * selected. Falls back to any available definition from this mod's namespace.
+     */
+    private static DynamicHolder<Gateway> pickGateway(ServerLevel level, int tier) {
         net.minecraft.util.RandomSource random = level.getRandom();
         List<WeightedEntry> pool = new ArrayList<>();
-        for (String raw : Config.GATEWAY_POOL.get()) {
-            int sep = raw.lastIndexOf(';');
-            if (sep <= 0) {
-                continue;
-            }
-            try {
-                ResourceLocation id = ResourceLocation.parse(raw.substring(0, sep).trim());
-                int weight = Integer.parseInt(raw.substring(sep + 1).trim());
-                DynamicHolder<Gateway> holder = GatewayRegistry.INSTANCE.holder(id);
-                if (holder.isBound() && weight > 0) {
-                    pool.add(new WeightedEntry(holder, weight));
-                }
-            }
-            catch (Exception ex) {
-                GatewayInvasions.LOGGER.warn("Ignoring malformed gateway pool entry '{}'.", raw);
+        for (WeightedId candidate : candidatesForTier(tier)) {
+            DynamicHolder<Gateway> holder = GatewayRegistry.INSTANCE.holder(candidate.id());
+            if (holder.isBound()) {
+                pool.add(new WeightedEntry(holder, candidate.weight()));
             }
         }
 
@@ -138,8 +141,22 @@ public final class GatewaySpawner {
             .filter(id -> id.getNamespace().equals(GatewayInvasions.MODID))
             .findFirst()
             .or(() -> GatewayRegistry.INSTANCE.getKeys().stream().findFirst())
-            .map(id -> GatewayRegistry.INSTANCE.holder(id))
+            .map(GatewayRegistry.INSTANCE::holder)
             .orElseGet(() -> GatewayRegistry.INSTANCE.emptyHolder());
+    }
+
+    /** The addon-owned gateway candidates per difficulty tier, with selection weights. */
+    private static List<WeightedId> candidatesForTier(int tier) {
+        return switch (Math.max(1, Math.min(3, tier))) {
+            case 3 -> List.of(
+                new WeightedId(DynamicGatewayDatapack.tierId(3), 10),
+                new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_elite"), 4));
+            case 2 -> List.of(
+                new WeightedId(DynamicGatewayDatapack.tierId(2), 10));
+            default -> List.of(
+                new WeightedId(DynamicGatewayDatapack.tierId(1), 10),
+                new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_basic"), 6));
+        };
     }
 
     private static Player nearestTarget(ServerLevel level, BlockPos pos, List<ServerPlayer> targets) {
@@ -188,4 +205,6 @@ public final class GatewaySpawner {
     }
 
     private record WeightedEntry(DynamicHolder<Gateway> holder, int weight) {}
+
+    private record WeightedId(ResourceLocation id, int weight) {}
 }

@@ -61,16 +61,37 @@ public class InvasionScheduler {
     /** Runs once per in-game day rollover: bumps counters and schedules portals. */
     private void checkDailyPortals(MinecraftServer server, InvasionWorldData data) {
         int requiredDays = Config.DAYS_BETWEEN_PORTALS.get();
+        long endDay = Config.END_DAY.get();
+        long endWarningDay = endDay - Config.END_WARNING_DAYS.get();
         List<ServerPlayer> online = new ArrayList<>(server.getPlayerList().getPlayers());
 
         for (ServerPlayer player : online) {
-            int days = data.bumpDays(player.getUUID());
+            data.bumpDays(player.getUUID());
+            long totalDays = data.bumpTotalDays(player.getUUID());
+
+            if (Config.ENABLE_CHAT.get()) {
+                if (totalDays == endWarningDay) {
+                    player.sendSystemMessage(Component.translatable("msg.gatewayinvasions.end_warning",
+                        endDay - totalDays).withStyle(ChatFormatting.YELLOW));
+                }
+                else if (totalDays == endDay) {
+                    player.sendSystemMessage(Component.translatable("msg.gatewayinvasions.ended").withStyle(ChatFormatting.DARK_GRAY));
+                }
+            }
+
+            // Invasions are over for this player once the end day is reached.
+            if (totalDays >= endDay) {
+                continue;
+            }
+
+            int days = data.getDays(player.getUUID());
             if (days < requiredDays) {
                 continue;
             }
 
             if (this.tryScheduleForPlayer(server, data, player, online, requiredDays)) {
-                GatewayInvasions.LOGGER.debug("Scheduled an invasion portal for player {} after {} days.", player.getName().getString(), days);
+                GatewayInvasions.LOGGER.debug("Scheduled a tier {} invasion portal for player {} after {} days.",
+                    Config.tierForDays(totalDays), player.getName().getString(), days);
             }
             else {
                 // Placement failed; retry on the next in-game day by restoring the counter.

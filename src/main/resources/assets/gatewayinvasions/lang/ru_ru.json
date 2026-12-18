@@ -5,6 +5,8 @@
   "msg.gatewayinvasions.completed": "Портал на %s %s %s успешно завершён!",
   "msg.gatewayinvasions.failed": "Портал на %s %s %s провален...",
   "msg.gatewayinvasions.marker": "Портал всё ещё активен: %s %s %s (%s).",
+  "msg.gatewayinvasions.end_warning": "Вторжения прекратятся через %s дн. Готовьтесь к последним битвам.",
+  "msg.gatewayinvasions.ended": "Вторжения окончены. Порталы больше не будут открываться для вас.",
   "cmd.gatewayinvasions.status.header": "Статус Gateway Invasions:",
   "cmd.gatewayinvasions.status.player": "- %s: %s/%s игровых дней до портала",
   "cmd.gatewayinvasions.status.pending": "- Запланированный портал на %s (%s), открытие через %s мин.",

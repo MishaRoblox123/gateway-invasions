@@ -36,6 +36,7 @@ public class InvasionWorldData extends SavedData {
     private static final String DATA_NAME = "gatewayinvasions_state";
 
     private final Map<UUID, Integer> survivedDays = new HashMap<>();
+    private final Map<UUID, Integer> totalDays = new HashMap<>();
     private long lastProcessedDay = -1L;
     private final List<PendingPortal> pendingPortals = new ArrayList<>();
     private final List<ActivePortal> activePortals = new ArrayList<>();
@@ -68,6 +69,20 @@ public class InvasionWorldData extends SavedData {
     public void resetDays(UUID playerId) {
         this.survivedDays.put(playerId, 0);
         this.setDirty();
+    }
+
+    /**
+     * Increments the never-reset total survived-days counter (drives difficulty tiers
+     * and the day at which invasions stop) and returns the new value.
+     */
+    public int bumpTotalDays(UUID playerId) {
+        int value = this.totalDays.merge(playerId, 1, Integer::sum);
+        this.setDirty();
+        return value;
+    }
+
+    public int getTotalDays(UUID playerId) {
+        return this.totalDays.getOrDefault(playerId, 0);
     }
 
     public void addPending(PendingPortal portal) {
@@ -115,6 +130,15 @@ public class InvasionWorldData extends SavedData {
         });
         tag.put("SurvivedDays", days);
 
+        ListTag totals = new ListTag();
+        this.totalDays.forEach((id, count) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("Id", id);
+            entry.putInt("Days", count);
+            totals.add(entry);
+        });
+        tag.put("TotalDays", totals);
+
         ListTag pending = new ListTag();
         for (PendingPortal p : this.pendingPortals) {
             CompoundTag entry = new CompoundTag();
@@ -150,6 +174,12 @@ public class InvasionWorldData extends SavedData {
         for (int i = 0; i < days.size(); i++) {
             CompoundTag entry = days.getCompound(i);
             data.survivedDays.put(entry.getUUID("Id"), entry.getInt("Days"));
+        }
+
+        ListTag totals = tag.getList("TotalDays", Tag.TAG_COMPOUND);
+        for (int i = 0; i < totals.size(); i++) {
+            CompoundTag entry = totals.getCompound(i);
+            data.totalDays.put(entry.getUUID("Id"), entry.getInt("Days"));
         }
 
         ListTag pending = tag.getList("PendingPortals", Tag.TAG_COMPOUND);

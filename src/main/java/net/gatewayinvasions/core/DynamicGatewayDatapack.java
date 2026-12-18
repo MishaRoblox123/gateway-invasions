@@ -36,7 +36,10 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  */
 public class DynamicGatewayDatapack {
 
-    public static final ResourceLocation DYNAMIC_ID = ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "dynamic");
+    /** Registry id of the generated gateway for a difficulty tier (1..3). */
+    public static ResourceLocation tierId(int tier) {
+        return ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "dynamic_tier" + Math.max(1, Math.min(3, tier)));
+    }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -67,41 +70,41 @@ public class DynamicGatewayDatapack {
     private void write(MinecraftServer server) {
         Path packDir = server.getWorldPath(LevelResource.ROOT).resolve("datapacks").resolve("gatewayinvasions_dynamic");
         try {
-            if (!isDynamicEnabled()) {
+            if (Config.WAVE_COUNT.get() <= 0) {
                 Files.deleteIfExists(packDir);
-                return;
-            }
-
-            JsonObject gate = buildGateway();
-            var result = NormalGateway.CODEC.parse(JsonOps.INSTANCE, gate).result();
-            if (result.isEmpty()) {
-                GatewayInvasions.LOGGER.error("Generated gateway JSON failed codec validation; not writing it.");
                 return;
             }
 
             Path dataDir = packDir.resolve("data").resolve(GatewayInvasions.MODID).resolve("gateways");
             Files.createDirectories(dataDir);
             Files.writeString(packDir.resolve("pack.mcmeta"), PACK_META);
-            Files.writeString(dataDir.resolve("dynamic.json"), GSON.toJson(gate));
-            GatewayInvasions.LOGGER.info("Wrote the dynamic Gateway definition to {}. Run /reload to apply changes.", dataDir.resolve("dynamic.json"));
+
+            // One gateway per difficulty tier; remove the pre-tiering dynamic.json if present.
+            Files.deleteIfExists(dataDir.resolve("dynamic.json"));
+            for (int tier = 1; tier <= 3; tier++) {
+                JsonObject gate = buildGateway(tier);
+                var result = NormalGateway.CODEC.parse(JsonOps.INSTANCE, gate).result();
+                if (result.isEmpty()) {
+                    GatewayInvasions.LOGGER.error("Generated tier {} gateway JSON failed codec validation; not writing it.", tier);
+                    continue;
+                }
+                Files.writeString(dataDir.resolve("dynamic_tier" + tier + ".json"), GSON.toJson(gate));
+            }
+            GatewayInvasions.LOGGER.info("Wrote the dynamic Gateway definitions (3 difficulty tiers) to {}. Run /reload to apply changes.", dataDir);
         }
         catch (IOException ex) {
             GatewayInvasions.LOGGER.error("Failed to write the dynamic Gateway datapack.", ex);
         }
     }
 
-    private static boolean isDynamicEnabled() {
-        boolean referenced = Config.GATEWAY_POOL.get().stream().anyMatch(s -> s.startsWith(DYNAMIC_ID.toString()));
-        return referenced && Config.WAVE_COUNT.get() > 0;
-    }
-
     /**
-     * Builds the {@code gateways:normal} JSON object: {@code waveCount} waves, each
-     * spawning one randomly-weighted config entry, with the final wave carrying the
-     * rolled completion rewards.
+     * Builds the {@code gateways:normal} JSON object for one difficulty tier:
+     * {@code waveCount} waves, each spawning one randomly-weighted entry from that
+     * tier's pool, with the final wave carrying the rolled completion rewards.
      */
-    static JsonObject buildGateway() {
+    static JsonObject buildGateway(int tier) {
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create();
+        List<Config.WaveSpec> tierSlots = Config.TIER_WAVES.get(Math.max(1, Math.min(3, tier)) - 1);
 
         JsonObject gate = new JsonObject();
         gate.addProperty("type", "gateways:normal");
@@ -110,12 +113,16 @@ public class DynamicGatewayDatapack {
             case 2 -> "LARGE";
             default -> "MEDIUM";
         });
-        gate.addProperty("color", 0x8A2BE2);
+        gate.addProperty("color", switch (tier) {
+            case 3 -> 0x8A2BE2;
+            case 2 -> 0xE25822;
+            default -> 0x3CB043;
+        });
 
         JsonArray waves = new JsonArray();
         int waveCount = Config.WAVE_COUNT.get();
         for (int i = 0; i < waveCount; i++) {
-            waves.add(buildWave(random, i == waveCount - 1));
+            waves.add(buildWave(random, tierSlots, i == waveCount - 1));
         }
         gate.add("waves", waves);
 
@@ -136,9 +143,9 @@ public class DynamicGatewayDatapack {
         return gate;
     }
 
-    /** One wave: a weighted-random mob entry plus GTE wave modifiers for gear and HP. */
-    private static JsonObject buildWave(net.minecraft.util.RandomSource random, boolean finalWave) {
-        Config.WaveSpec spec = pickWeighted(random);
+    /** One wave: a weighted-random mob entry from the tier pool plus GTE wave modifiers for gear and HP. */
+    private static JsonObject buildWave(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots, boolean finalWave) {
+        Config.WaveSpec spec = pickWeighted(random, tierSlots);
 
         JsonObject wave = new JsonObject();
         JsonArray entities = new JsonArray();
@@ -176,9 +183,9 @@ public class DynamicGatewayDatapack {
         return wave;
     }
 
-    /** Weighted random selection among enabled (weight > 0, valid mob id) slots. */
-    private static Config.WaveSpec pickWeighted(net.minecraft.util.RandomSource random) {
-        List<Config.WaveSpec> enabled = Config.WAVES.stream()
+    /** Weighted random selection among enabled (weight > 0, valid mob id) slots of a tier pool. */
+    private static Config.WaveSpec pickWeighted(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots) {
+        List<Config.WaveSpec> enabled = tierSlots.stream()
             .filter(w -> w.weight() > 0)
             .filter(w -> {
                 try {
@@ -192,7 +199,7 @@ public class DynamicGatewayDatapack {
 
         if (enabled.isEmpty()) {
             // Absolute fallback so the gateway never ends up with an empty wave.
-            return Config.WAVES.get(0);
+            return tierSlots.get(0);
         }
 
         int total = enabled.stream().mapToInt(Config.WaveSpec::weight).sum();

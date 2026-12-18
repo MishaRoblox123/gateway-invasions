@@ -5,6 +5,8 @@
   "msg.gatewayinvasions.completed": "The Gateway at %s %s %s has been completed!",
   "msg.gatewayinvasions.failed": "The Gateway at %s %s %s has failed...",
   "msg.gatewayinvasions.marker": "A Gateway is still active at %s %s %s (%s).",
+  "msg.gatewayinvasions.end_warning": "The Gateway invasions will stop in %s day(s). Prepare for the final battles.",
+  "msg.gatewayinvasions.ended": "The Gateway invasions have ended. The portals will no longer open for you.",
   "cmd.gatewayinvasions.status.header": "Gateway Invasions status:",
   "cmd.gatewayinvasions.status.player": "- %s: %s/%s in-game days until their portal",
   "cmd.gatewayinvasions.status.pending": "- Scheduled portal at %s (%s), opening in %s minute(s)",

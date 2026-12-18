@@ -9,10 +9,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * TOML configuration for Gateway Invasions.
  *
  * <p>The SERVER config drives the whole invasion cycle: portal cadence, placement,
- * player merging, wave composition (mob id, count, equipment level, weight, HP
- * multiplier), rewards and UX toggles. The CLIENT config holds client-only comfort
- * options. TOML does not support lists of tables inside {@link ModConfigSpec}, so wave
- * and reward entries are exposed as fixed "slots" that are enabled by weight/chance.
+ * player merging, tiered wave composition (mob id, count, equipment level, weight,
+ * HP multiplier), rewards, the difficulty tiers and the day at which invasions stop.
+ * The CLIENT config holds client-only comfort options. TOML does not support lists of
+ * tables inside {@link ModConfigSpec}, so wave and reward entries are exposed as fixed
+ * "slots" that are enabled by weight/chance.
  */
 public final class Config {
 
@@ -28,6 +29,14 @@ public final class Config {
     public static final ModConfigSpec.IntValue MERGE_PORTAL_RADIUS;
 
     // ------------------------------------------------------------------
+    // Server: difficulty tiers and the end of invasions
+    // ------------------------------------------------------------------
+    public static final ModConfigSpec.IntValue TIER1_END_DAY;
+    public static final ModConfigSpec.IntValue TIER2_END_DAY;
+    public static final ModConfigSpec.IntValue END_DAY;
+    public static final ModConfigSpec.IntValue END_WARNING_DAYS;
+
+    // ------------------------------------------------------------------
     // Server: UX
     // ------------------------------------------------------------------
     public static final ModConfigSpec.IntValue WARNING_MINUTES;
@@ -39,15 +48,14 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue ENABLE_CHAT;
 
     // ------------------------------------------------------------------
-    // Server: dynamic gateway (waves + rewards generated from this config)
+    // Server: dynamic gateways (waves + rewards generated from this config)
     // ------------------------------------------------------------------
     public static final ModConfigSpec.IntValue WAVE_COUNT;
     public static final ModConfigSpec.IntValue MAX_WAVE_TIME;
     public static final ModConfigSpec.IntValue SETUP_TIME;
     public static final ModConfigSpec.IntValue GATEWAY_SIZE;
     public static final ModConfigSpec.IntValue REWARD_COUNT;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> GATEWAY_POOL;
-    public static final List<WaveSpec> WAVES;
+    public static final List<List<WaveSpec>> TIER_WAVES;
     public static final List<RewardSpec> REWARDS;
 
     // ------------------------------------------------------------------
@@ -56,10 +64,24 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue PROXIMITY_ALERT;
     public static final ModConfigSpec.IntValue PROXIMITY_ALERT_RANGE;
 
-    private static final int WAVE_SLOTS = 8;
+    private static final int WAVE_SLOTS_PER_TIER = 4;
     private static final int REWARD_SLOTS = 8;
+    private static final int TIER_COUNT = 3;
 
     private Config() {}
+
+    /**
+     * Resolves the difficulty tier (1..3) for a player's total survived days.
+     * Tier 1 covers days 1..tier1EndDay, tier 2 up to tier2EndDay, tier 3 afterwards.
+     */
+    public static int tierForDays(long totalDays) {
+        long t1 = TIER1_END_DAY.get();
+        long t2 = TIER2_END_DAY.get();
+        if (totalDays <= t1) {
+            return 1;
+        }
+        return totalDays <= Math.max(t1 + 1, t2) ? 2 : 3;
+    }
 
     static {
         // ==================== CLIENT ====================
@@ -87,6 +109,22 @@ public final class Config {
             .defineInRange("mergePortalRadius", 100, 0, 2048);
         b.pop();
 
+        b.comment("Difficulty progression driven by each player's total survived days (never reset).").push("difficulty");
+        TIER1_END_DAY = b
+            .comment("Days 1..tier1EndDay use tier 1 mobs (zombie, skeleton, spider, zombie villager).")
+            .defineInRange("tier1EndDay", 33, 1, 10000);
+        TIER2_END_DAY = b
+            .comment("Days tier1EndDay+1..tier2EndDay use tier 2 mobs (pillager, witch, creeper, drowned).",
+                "After tier2EndDay the tier 3 pool (enderman, ravager, endermite) is used.")
+            .defineInRange("tier2EndDay", 66, 2, 10000);
+        END_DAY = b
+            .comment("Total survived day at which invasions stop completely. Portals no longer open for players past this day.")
+            .defineInRange("endDay", 99, 1, 100000);
+        END_WARNING_DAYS = b
+            .comment("How many days before endDay the 'invasions are ending' chat warning is sent.")
+            .defineInRange("endWarningDays", 5, 0, 365);
+        b.pop();
+
         b.comment("User experience options.").push("ux");
         WARNING_MINUTES = b
             .comment("Minutes before the portal opens when the first chat warning is sent.")
@@ -111,56 +149,66 @@ public final class Config {
             .define("enableChat", true);
         b.pop();
 
-        b.comment("Waves of the generated gateway (id 'gatewayinvasions:dynamic').").push("waves");
+        b.comment("Waves of the generated gateways (one per difficulty tier).").push("waves");
         WAVE_COUNT = b
-            .comment("How many of the wave slots below are used, in order.")
-            .defineInRange("count", 4, 1, WAVE_SLOTS);
+            .comment("How many waves each generated gateway has.")
+            .defineInRange("count", 4, 1, 16);
         MAX_WAVE_TIME = b.comment("Max ticks to clear a wave.").defineInRange("maxWaveTime", 900, 100, 24000);
         SETUP_TIME = b.comment("Setup ticks before each wave starts.").defineInRange("setupTime", 100, 0, 6000);
         GATEWAY_SIZE = b
             .comment("Size of the generated portal: 0 = SMALL, 1 = MEDIUM, 2 = LARGE.")
             .defineInRange("size", 1, 0, 2);
-        WAVES = buildWaveSlots(b);
+        TIER_WAVES = buildTierWaveSlots(b);
         b.pop();
 
-        b.comment("Completion rewards of the generated gateway.").push("rewards");
+        b.comment("Completion rewards of the generated gateways.").push("rewards");
         REWARD_COUNT = b
             .comment("How many of the reward slots below are rolled.")
             .defineInRange("count", 4, 0, REWARD_SLOTS);
         REWARDS = buildRewardSlots(b);
         b.pop();
 
-        b.comment("Gateway selection pool. Format '<gateway_id>;<weight>'.").push("pool");
-        GATEWAY_POOL = b
-            .comment("Weighted pool of Gateway definitions (datapack ids) used when opening a portal.",
-                "'gatewayinvasions:dynamic' is the gateway generated from the waves/rewards above.",
-                "Entries with an unbound id are skipped at spawn time.")
-            .defineListAllowEmpty("gateways", List.of(
-                "gatewayinvasions:dynamic;10",
-                "gatewayinvasions:invasion_basic;6",
-                "gatewayinvasions:invasion_elite;3"), o -> o instanceof String s && s.contains(";"));
-        b.pop();
-
         SERVER = b.build();
     }
 
     /**
-     * Builds the fixed wave slots. Each generated wave picks one enabled entry (weight &gt; 0)
-     * at random, weighted by the {@code weight} value.
+     * Builds the per-tier wave slot tables. All mobs are vanilla Overworld spawns.
+     * Each generated wave picks one enabled entry (weight &gt; 0) at random, weighted.
      */
-    private static List<WaveSpec> buildWaveSlots(ModConfigSpec.Builder b) {
-        List<WaveSpec> specs = new ArrayList<>(WAVE_SLOTS);
-        String[][] defaults = {
+    private static List<List<WaveSpec>> buildTierWaveSlots(ModConfigSpec.Builder b) {
+        b.comment("Tier 1 (early game): zombies, skeletons, spiders, zombie villagers.").push("tier1");
+        List<WaveSpec> tier1 = buildSlots(b, new String[][]{
             { "minecraft:zombie", "4", "1", "10", "1.0" },
             { "minecraft:skeleton", "4", "1", "8", "1.0" },
             { "minecraft:spider", "3", "0", "6", "1.0" },
-            { "minecraft:zombie", "6", "2", "4", "1.5" },
-            { "minecraft:blaze", "2", "0", "3", "1.25" },
-            { "minecraft:witch", "1", "0", "2", "1.0" },
-            { "minecraft:vindicator", "2", "3", "2", "1.5" },
-            { "minecraft:ravager", "1", "3", "1", "1.5" }
-        };
-        for (int i = 0; i < WAVE_SLOTS; i++) {
+            { "minecraft:zombie_villager", "3", "0", "4", "1.0" }
+        });
+        b.pop();
+
+        b.comment("Tier 2 (mid game): pillagers, witches, creepers, drowned.").push("tier2");
+        List<WaveSpec> tier2 = buildSlots(b, new String[][]{
+            { "minecraft:pillager", "3", "2", "10", "1.0" },
+            { "minecraft:witch", "1", "0", "6", "1.0" },
+            { "minecraft:creeper", "2", "0", "6", "1.0" },
+            { "minecraft:drowned", "3", "1", "4", "1.0" }
+        });
+        b.pop();
+
+        b.comment("Tier 3 (late game): endermen, ravagers, endermites (phantom disabled by default).").push("tier3");
+        List<WaveSpec> tier3 = buildSlots(b, new String[][]{
+            { "minecraft:enderman", "2", "0", "10", "1.5" },
+            { "minecraft:ravager", "1", "0", "6", "1.5" },
+            { "minecraft:endermite", "4", "0", "4", "2.0" },
+            { "minecraft:phantom", "2", "0", "0", "1.0" }
+        });
+        b.pop();
+
+        return List.of(tier1, tier2, tier3);
+    }
+
+    private static List<WaveSpec> buildSlots(ModConfigSpec.Builder b, String[][] defaults) {
+        List<WaveSpec> specs = new ArrayList<>(defaults.length);
+        for (int i = 0; i < defaults.length; i++) {
             String[] d = defaults[i];
             b.push("slot" + i);
             specs.add(new WaveSpec(b, d[0], Integer.parseInt(d[1]), Integer.parseInt(d[2]), Integer.parseInt(d[3]), Double.parseDouble(d[4])));
