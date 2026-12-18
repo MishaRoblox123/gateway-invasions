@@ -43,9 +43,13 @@ public class DynamicGatewayDatapack {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    /** Maps the config's abstract equipment levels onto GTE's gear sets. */
+    /**
+     * Maps the config's abstract equipment levels onto the gear sets actually shipped by
+     * Gateways to Eternity 1.21.1 (data/gateways/gear_sets/): chain_with_bow, gold_with_axe,
+     * iron, iron_with_diamond.
+     */
     private static final String[] GEAR_SETS = {
-        "", "gateways:leather", "gateways:iron", "gateways:diamond", "gateways:netherite"
+        "", "gateways:chain_with_bow", "gateways:gold_with_axe", "gateways:iron", "gateways:iron_with_diamond"
     };
 
     @SubscribeEvent
@@ -162,14 +166,13 @@ public class DynamicGatewayDatapack {
             modifiers.add(gear);
         }
         if (Math.abs(spec.hpMultiplier() - 1.0) > 1.0E-3) {
+            // RandomAttributeModifier (constant mode): attribute, operation, value (float).
             JsonObject hp = new JsonObject();
             hp.addProperty("type", "gateways:attribute");
             hp.addProperty("attribute", "minecraft:generic.max_health");
             hp.addProperty("operation", "add_multiplied_total");
             double amount = Math.max(-0.9, spec.hpMultiplier() - 1.0);
-            hp.addProperty("amount_min", amount);
-            hp.addProperty("amount_max", amount);
-            hp.addProperty("chance", 1.0);
+            hp.addProperty("value", amount);
             modifiers.add(hp);
         }
         if (!modifiers.isEmpty()) {

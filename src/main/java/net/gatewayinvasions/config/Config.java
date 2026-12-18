@@ -254,8 +254,8 @@ public final class Config {
             this.mobId = b.comment("Registry id of the entity spawned by this entry.").define("mobId", defMob);
             this.count = b.comment("Copies spawned when this entry is picked.").defineInRange("count", defCount, 1, 64);
             this.equipmentLevel = b
-                .comment("Gear set applied to the mob: 0 = none, 1 = leather, 2 = iron, 3 = diamond, 4 = netherite.",
-                    "Mapped onto Gateways to Eternity gear sets.")
+                .comment("Gear set applied to the mob: 0 = none, 1 = chain+bow, 2 = gold+axe, 3 = iron, 4 = iron+diamond.",
+                    "Mapped onto the gear sets shipped by Gateways to Eternity 1.21.1.")
                 .defineInRange("equipmentLevel", defEquip, 0, 4);
             this.weight = b
                 .comment("Relative chance for this entry to be picked for a wave. 0 disables the entry.")

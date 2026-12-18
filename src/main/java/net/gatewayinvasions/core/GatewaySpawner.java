@@ -7,6 +7,7 @@ import java.util.List;
 import dev.shadowsoffire.gateways.entity.GatewayEntity;
 import dev.shadowsoffire.gateways.gate.Gateway;
 import dev.shadowsoffire.gateways.gate.GatewayRegistry;
+import dev.shadowsoffire.gateways.gate.normal.NormalGateway;
 import dev.shadowsoffire.placebo.reload.DynamicHolder;
 import net.gatewayinvasions.GatewayInvasions;
 import net.gatewayinvasions.config.Config;
@@ -147,10 +148,17 @@ public final class GatewaySpawner {
             }
         }
 
-        // Hard guard: never fall back to foreign gateways (e.g. GTE's own Endless gateways).
-        // If none of this addon's definitions is bound, abort the spawn instead.
-        GatewayInvasions.LOGGER.error("None of this addon's Gateway definitions is bound; aborting portal spawn.");
-        return GatewayRegistry.INSTANCE.emptyHolder();
+        // Last resort so a portal always opens: any loaded classic (non-Endless) Gateway.
+        // Endless Gateways are filtered out by type and can never be selected.
+        return GatewayRegistry.INSTANCE.getValues().stream()
+            .filter(NormalGateway.class::isInstance)
+            .map(g -> GatewayRegistry.INSTANCE.holder(g))
+            .filter(DynamicHolder::isBound)
+            .findFirst()
+            .orElseGet(() -> {
+                GatewayInvasions.LOGGER.error("No usable Gateway definition is loaded; aborting portal spawn.");
+                return GatewayRegistry.INSTANCE.emptyHolder();
+            });
     }
 
     /** The addon-owned gateway candidates per difficulty tier, with selection weights. */

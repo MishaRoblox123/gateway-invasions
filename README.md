@@ -116,7 +116,8 @@ src/main/resources/
   invalid the addon falls back to the shipped `invasion_basic` definition.
 - The dynamic gateway picks its mobs at generation time (server start / config reload); run
   `/reload` after editing the config to re-roll the wave composition immediately.
-- The HP multiplier uses GTE's `gateways:attribute` wave modifier with
-  `add_multiplied_total` on `minecraft:generic.max_health`; the gear levels map onto GTE gear sets
-  (`gateways:leather/iron/diamond/netherite`). If you use a different GTE build, verify these ids
-  against its `schema/` folder.
+- The HP multiplier uses GTE's `gateways:attribute` wave modifier (constant mode:
+  `attribute`/`operation`/`value` on `minecraft:generic.max_health`); the gear levels map onto the
+  gear sets shipped by GTE 1.21.1 (`gateways:chain_with_bow`, `gold_with_axe`, `iron`,
+  `iron_with_diamond`). If you use a different GTE build, verify these ids against its `schema/`
+  and `data/gateways/gear_sets/` folders.
