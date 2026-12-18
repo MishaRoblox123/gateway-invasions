@@ -41,6 +41,9 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  */
 public final class GatewaySpawner {
 
+    /** Scoreboard tag prefix stamped on gateway entities so wave mobs can read their tier. */
+    public static final String TIER_TAG_PREFIX = "gatewayinvasions_tier_";
+
     private GatewaySpawner() {}
 
     /** Touches the registry early so misconfiguration is visible in logs at startup. */
@@ -108,6 +111,7 @@ public final class GatewaySpawner {
 
         level.addFreshEntity(entity);
         entity.onGateCreated();
+        entity.addTag(TIER_TAG_PREFIX + tier);
 
         registerMarker(level, pos, platform);
         playOpeningFx(level, pos);

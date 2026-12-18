@@ -3,6 +3,7 @@ package net.gatewayinvasions.core;
 import java.util.List;
 
 import dev.shadowsoffire.gateways.event.GateEvent;
+import net.gatewayinvasions.GatewayInvasions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -73,7 +75,7 @@ public class WaveMobEnhancer {
         }
         mob.addTag(TAG);
         mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_DURATION_TICKS, 0, true, false, false));
-        int tier = tierOfGateway(event.getEntity().getId());
+        int tier = tierOfGateway(event.getEntity());
         if (mob instanceof Zombie zombie) {
             disarmZombie(zombie, tier);
         }
@@ -88,17 +90,20 @@ public class WaveMobEnhancer {
         }
     }
 
-    /** Maps the spawning gateway's id to a difficulty tier; foreign gateways count as tier 1. */
-    private static int tierOfGateway(net.minecraft.resources.ResourceLocation id) {
-        if (!GatewayInvasions.MODID.equals(id.getNamespace())) {
-            return 1;
-        }
-        String path = id.getPath();
-        if (path.contains("tier3") || path.equals("invasion_elite")) {
-            return 3;
-        }
-        if (path.contains("tier2") || path.equals("invasion_normal")) {
-            return 2;
+    /**
+     * Reads the difficulty tier the spawner stamped onto the gateway entity
+     * (see {@link GatewaySpawner#TIER_TAG_PREFIX}); defaults to tier 1.
+     */
+    private static int tierOfGateway(Entity gate) {
+        for (String tag : gate.getTags()) {
+            if (tag.startsWith(GatewaySpawner.TIER_TAG_PREFIX)) {
+                try {
+                    return Math.max(1, Math.min(3, Integer.parseInt(tag.substring(GatewaySpawner.TIER_TAG_PREFIX.length()))));
+                }
+                catch (NumberFormatException ignored) {
+                    return 1;
+                }
+            }
         }
         return 1;
     }
@@ -155,7 +160,7 @@ public class WaveMobEnhancer {
     /** Rolls one armor piece of the given slot with the tier's material weights. */
     private ItemStack rollPiece(ServerLevel level, int tier, EquipmentSlot slot) {
         double roll = level.getRandom().nextDouble();
-        Items material;
+        Item material;
         if (tier == 1) {
             material = roll < 0.6 ? Items.LEATHER_HELMET : Items.CHAINMAIL_HELMET;
         }
@@ -170,7 +175,7 @@ public class WaveMobEnhancer {
         });
     }
 
-    private Items chestOf(Items helmet) {
+    private Item chestOf(Item helmet) {
         if (helmet == Items.LEATHER_HELMET) {
             return Items.LEATHER_CHESTPLATE;
         }
@@ -183,7 +188,7 @@ public class WaveMobEnhancer {
         return Items.DIAMOND_CHESTPLATE;
     }
 
-    private Items legsOf(Items helmet) {
+    private Item legsOf(Item helmet) {
         if (helmet == Items.LEATHER_HELMET) {
             return Items.LEATHER_LEGGINGS;
         }
@@ -196,7 +201,7 @@ public class WaveMobEnhancer {
         return Items.DIAMOND_LEGGINGS;
     }
 
-    private Items bootsOf(Items helmet) {
+    private Item bootsOf(Item helmet) {
         if (helmet == Items.LEATHER_HELMET) {
             return Items.LEATHER_BOOTS;
         }
