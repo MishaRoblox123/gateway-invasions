@@ -23,7 +23,7 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
 5. **Difficulty tiers** – every player also has a never-reset *total survived days* counter.
    It selects the difficulty tier of the portal (the highest tier of the group wins):
    - **Tier 1** (days 1–33): zombie, skeleton, spider, zombie villager → gateways `dynamic_tier1` / `invasion_basic`
-   - **Tier 2** (days 34–66): pillager, witch, creeper, drowned → gateway `dynamic_tier2`
+   - **Tier 2** (days 34–66): witch, creeper, zombie (no pillagers) → gateways `dynamic_tier2` / `invasion_normal`
    - **Tier 3** (days 67+): enderman, ravager, endermite → gateways `dynamic_tier3` / `invasion_elite`
 
    All mob pools and thresholds are configurable; all mobs are vanilla Overworld spawns and all
@@ -31,11 +31,13 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
 6. **End of invasions** – at `difficulty.endDay` (default 99) total survived days portals stop
    opening for that player entirely, with a warning `endWarningDays` (default 5) days earlier.
 7. **Waves & rewards** – each generated gateway has `waves.count` waves; every wave mixes two
-   weighted-random mob types from the tier's pool (gear set by `equipmentLevel`).
-   Wave mobs keep their vanilla HP (the `hpMultiplier` config is currently ignored),
-   zombies spawn unarmed (10 % chance of an iron shovel),
-   skeletons always wear a leather helmet, and every wave mob glows for the whole invasion,
-   falls damage-free and always knows where the players are.
+   weighted-random mob types from the tier's pool. Wave mobs keep their vanilla HP (the
+   `hpMultiplier` config is currently ignored). Armor is applied by the mod code: the helmet
+   is the only guaranteed piece, other slots roll chances per tier (tier 1: leather 60 % /
+   chain 40 % of ~35 % rolls; tier 2: chain 45 % / iron 45 % / diamond 10 % of ~40 % rolls;
+   tier 3 keeps its gear set plus a 10 % chance of one diamond piece). Zombies spawn unarmed
+   (10 % chance of a shovel or, half of those, a tier sword), and every wave mob glows for
+   the whole invasion, falls damage-free and always knows where the players are.
    Completion rewards are rolled from the `rewards` slots.
 8. **UX** – boss bar with wave progress (GTE's own, toggled via `enableBossBar`), opening sound/particles
    (`GateEvent.Opened`), completion/failure chat (`GateEvent.Completed` / `GateEvent.Failed`), a vertical

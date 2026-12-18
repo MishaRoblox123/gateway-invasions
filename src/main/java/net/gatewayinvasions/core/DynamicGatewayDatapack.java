@@ -127,7 +127,7 @@ public class DynamicGatewayDatapack {
         JsonArray waves = new JsonArray();
         int waveCount = Config.WAVE_COUNT.get();
         for (int i = 0; i < waveCount; i++) {
-            waves.add(buildWave(random, tierSlots, i == waveCount - 1));
+            waves.add(buildWave(random, tierSlots, i == waveCount - 1, tier));
         }
         gate.add("waves", waves);
 
@@ -151,23 +151,23 @@ public class DynamicGatewayDatapack {
     /** One wave: a weighted-random mob entry from the tier pool plus GTE wave modifiers for gear and HP. */
     /**
      * One wave: two randomly-weighted mob entries from the tier pool (so waves mix
-     * different mob types, e.g. zombies + skeletons), plus GTE wave modifiers for gear
-     * and HP. The final wave carries the rolled completion rewards.
+     * different mob types, e.g. zombies + skeletons). Only tier 3 keeps GTE gear sets;
+     * tiers 1-2 are dressed by the mod code. The final wave carries the rolled rewards.
      */
-    private static JsonObject buildWave(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots, boolean finalWave) {
+    private static JsonObject buildWave(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots, boolean finalWave, int tier) {
         Config.WaveSpec first = pickWeighted(random, tierSlots, null);
         Config.WaveSpec second = pickWeighted(random, tierSlots, first.mobId());
 
         JsonArray entities = new JsonArray();
         if (second == null) {
-            entities.add(buildEntity(first, Math.max(1, first.count())));
+            entities.add(buildEntity(first, Math.max(1, first.count()), tier));
         }
         else {
             // Split the wave's total count randomly between the two rolled mob types.
             int total = Math.max(2, first.count());
             int firstCount = 1 + random.nextInt(total - 1);
-            entities.add(buildEntity(first, firstCount));
-            entities.add(buildEntity(second, total - firstCount));
+            entities.add(buildEntity(first, firstCount, tier));
+            entities.add(buildEntity(second, total - firstCount, tier));
         }
 
         JsonObject wave = new JsonObject();
@@ -177,15 +177,15 @@ public class DynamicGatewayDatapack {
         return wave;
     }
 
-    /** One entity entry: mob id and count plus the tier slot's gear set. Wave mobs always keep their vanilla HP. */
-    private static JsonObject buildEntity(Config.WaveSpec spec, int count) {
+    /** One entity entry: mob id and count; tier 3 keeps its gear set, tiers 1-2 are dressed by code. */
+    private static JsonObject buildEntity(Config.WaveSpec spec, int count, int tier) {
         JsonObject entity = new JsonObject();
         entity.addProperty("entity", spec.mobId());
         entity.addProperty("count", count);
 
         // Vanilla HP: no attribute modifiers are emitted, the hpMultiplier config is unused.
         JsonArray modifiers = new JsonArray();
-        String gearSet = GEAR_SETS[Math.min(spec.equipmentLevel(), GEAR_SETS.length - 1)];
+        String gearSet = tier >= 3 ? GEAR_SETS[Math.min(spec.equipmentLevel(), GEAR_SETS.length - 1)] : "";
         if (!gearSet.isEmpty()) {
             JsonObject gear = new JsonObject();
             gear.addProperty("type", "gateways:gear_set");

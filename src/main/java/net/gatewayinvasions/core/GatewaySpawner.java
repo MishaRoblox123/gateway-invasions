@@ -185,7 +185,7 @@ public final class GatewaySpawner {
             case 2 -> List.of(
                 new WeightedId(DynamicGatewayDatapack.tierId(2), 10),
                 // Static fallback: dynamic_tier2 only loads once the world datapack is picked up (/reload).
-                new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_elite"), 3));
+                new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_normal"), 6));
             default -> List.of(
                 new WeightedId(DynamicGatewayDatapack.tierId(1), 10),
                 new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_basic"), 6));

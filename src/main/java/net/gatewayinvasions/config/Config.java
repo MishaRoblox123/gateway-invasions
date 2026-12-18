@@ -176,21 +176,22 @@ public final class Config {
      * Each generated wave picks one enabled entry (weight &gt; 0) at random, weighted.
      */
     private static List<List<WaveSpec>> buildTierWaveSlots(ModConfigSpec.Builder b) {
-        b.comment("Tier 1 (early game): zombies, skeletons, spiders, zombie villagers.").push("tier1");
+        // Tiers 1 and 2 use equipmentLevel 0 (no GTE gear set): armor is dressed by the mod
+        // code with per-slot chances. Only tier 3 statics keep gear sets.
+        b.comment("Tier 1 (early game): zombies, skeletons, spiders, zombie villagers. Armor (leather/chain) is applied by the mod code.").push("tier1");
         List<WaveSpec> tier1 = buildSlots(b, new String[][]{
-            { "minecraft:zombie", "4", "1", "10", "1.0" },
-            { "minecraft:skeleton", "4", "1", "8", "1.0" },
+            { "minecraft:zombie", "4", "0", "10", "1.0" },
+            { "minecraft:skeleton", "4", "0", "8", "1.0" },
             { "minecraft:spider", "3", "0", "6", "1.0" },
             { "minecraft:zombie_villager", "3", "0", "4", "1.0" }
         });
         b.pop();
 
-        b.comment("Tier 2 (mid game): pillagers, witches, creepers, drowned.").push("tier2");
+        b.comment("Tier 2 (mid game): witches, creepers, zombies (no pillagers). Armor (chain/iron, rare diamond) is applied by the mod code.").push("tier2");
         List<WaveSpec> tier2 = buildSlots(b, new String[][]{
-            { "minecraft:pillager", "3", "2", "10", "1.0" },
             { "minecraft:witch", "1", "0", "6", "1.0" },
             { "minecraft:creeper", "2", "0", "6", "1.0" },
-            { "minecraft:drowned", "3", "1", "4", "1.0" }
+            { "minecraft:zombie", "4", "0", "8", "1.0" }
         });
         b.pop();
 
