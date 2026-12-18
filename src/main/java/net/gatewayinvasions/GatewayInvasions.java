@@ -7,6 +7,7 @@ import net.gatewayinvasions.core.DynamicGatewayDatapack;
 import net.gatewayinvasions.core.GatewaySpawner;
 import net.gatewayinvasions.core.InvasionScheduler;
 import net.gatewayinvasions.core.PortalMarker;
+import net.gatewayinvasions.core.WaveMobEnhancer;
 import net.gatewayinvasions.event.GateEventHandler;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -45,6 +46,7 @@ public class GatewayInvasions {
         NeoForge.EVENT_BUS.register(new InvasionScheduler());
         NeoForge.EVENT_BUS.register(new GateEventHandler());
         NeoForge.EVENT_BUS.register(new PortalMarker());
+        NeoForge.EVENT_BUS.register(new WaveMobEnhancer());
         NeoForge.EVENT_BUS.register(new DynamicGatewayDatapack());
 
         // /gatewayinvasions status|spawn

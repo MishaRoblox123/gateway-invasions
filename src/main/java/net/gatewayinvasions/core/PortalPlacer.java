@@ -31,6 +31,9 @@ public final class PortalPlacer {
     /** How many collision-free blocks (plants, fluids) the surface search may descend past. */
     private static final int MAX_DESCENT = 8;
 
+    /** How many random columns are fully scanned (bedrock to build limit) as a last resort. */
+    private static final int COLUMN_SCANS = 5;
+
     /** Height of the air fallback above the highest motion-blocking block of the column. */
     private static final int AIR_FALLBACK_HEIGHT = 3;
 
@@ -63,6 +66,25 @@ public final class PortalPlacer {
             }
 
             BlockPos pos = surfaceAt(level, x, z);
+            if (pos != null) {
+                return new SpawnTarget(pos, false);
+            }
+        }
+
+        // No surface found in range: scan whole columns (ignoring the 40 block horizontal
+        // limit for vertical placement) for any position with support and clearance.
+        for (int column = 0; column < COLUMN_SCANS; column++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double dist = min + random.nextDouble() * Math.max(0, max - min);
+
+            int x = (int) Math.round(center.x + Math.cos(angle) * dist);
+            int z = (int) Math.round(center.z + Math.sin(angle) * dist);
+
+            if (!level.getWorldBorder().isWithinBounds(x, z)) {
+                continue;
+            }
+
+            BlockPos pos = columnScan(level, x, z);
             if (pos != null) {
                 return new SpawnTarget(pos, false);
             }
@@ -102,6 +124,49 @@ public final class PortalPlacer {
             ground = ground.below();
         }
         return null;
+    }
+
+    /**
+     * Scans the full column (min build height to build limit) for any position with a
+     * supporting block below, no fluids and 3 blocks of clearance. Among all valid spots
+     * the one closest to the natural surface is returned, so the portal does not end up
+     * in a random cave when a surface spot is possible.
+     */
+    private static BlockPos columnScan(ServerLevel level, int x, int z) {
+        int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos best = null;
+        int bestDistance = Integer.MAX_VALUE;
+
+        for (int y = level.getMinBuildHeight() + 2; y <= level.getMaxBuildHeight() - 4; y++) {
+            if (hasSupportAndClearance(level, x, y, z)) {
+                int distance = Math.abs(y - surface);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = new BlockPos(x, y, z);
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Support below, no fluids, and three empty-collision blocks above the position. */
+    private static boolean hasSupportAndClearance(ServerLevel level, int x, int y, int z) {
+        BlockPos ground = new BlockPos(x, y - 1, z);
+        BlockPos pos = new BlockPos(x, y, z);
+
+        if (level.getBlockState(ground).getCollisionShape(level, ground).isEmpty()) {
+            return false;
+        }
+        if (!level.getFluidState(ground).isEmpty() || !level.getFluidState(pos).isEmpty()) {
+            return false;
+        }
+        for (int j = 0; j < 3; j++) {
+            BlockPos check = pos.above(j);
+            if (!level.getBlockState(check).getCollisionShape(level, check).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

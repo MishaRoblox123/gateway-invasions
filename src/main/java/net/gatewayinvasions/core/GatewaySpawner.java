@@ -232,6 +232,7 @@ public final class GatewaySpawner {
                 GatewayInvasions.LOGGER.info("Evaporated a temporary platform at {}.", portal.pos());
             }
         }
+        WaveMobEnhancer.clearTags(level, pos);
     }
 
     private static void playOpeningFx(ServerLevel level, BlockPos pos) {

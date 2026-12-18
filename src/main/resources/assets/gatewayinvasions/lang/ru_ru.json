@@ -1,7 +1,8 @@
 {
   "msg.gatewayinvasions.warning": "Портал откроется через %s мин. на %s %s %s (%s)!",
   "msg.gatewayinvasions.reminder": "Портал откроется менее чем через минуту на %s %s %s (%s)!",
-  "msg.gatewayinvasions.opened": "Портал (%s) открыт на %s %s %s в %s!",
+  "msg.gatewayinvasions.opened": "Портал открыт на %s %s %s в %s (Шлюз: %s)!",
+  "msg.gatewayinvasions.wave_event_started": "Событие портала началось на %s %s %s!",
   "msg.gatewayinvasions.completed": "Портал на %s %s %s успешно завершён!",
   "msg.gatewayinvasions.failed": "Портал на %s %s %s провален...",
   "msg.gatewayinvasions.marker": "Портал всё ещё активен: %s %s %s (%s).",
