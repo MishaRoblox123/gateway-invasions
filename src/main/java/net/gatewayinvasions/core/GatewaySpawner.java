@@ -171,7 +171,7 @@ public final class GatewaySpawner {
             return;
         }
         Component msg = Component.translatable("msg.gatewayinvasions.opened",
-            pos.getX(), pos.getY(), pos.getZ(), level.dimension().location(), gatewayId.toString())
+            pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString(), gatewayId.toString())
             .withStyle(ChatFormatting.RED);
 
         for (ServerPlayer player : level.players()) {

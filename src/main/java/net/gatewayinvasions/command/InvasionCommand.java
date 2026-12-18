@@ -42,7 +42,7 @@ public class InvasionCommand {
         for (var pending : data.getPending()) {
             long inMinutes = Math.max(0, (pending.openAtTick() - source.getServer().overworld().getGameTime()) / (20L * 60L));
             source.sendSuccess(() -> Component.translatable("cmd.gatewayinvasions.status.pending",
-                pending.pos().toShortString(), pending.dim().location(), inMinutes), false);
+                pending.pos().toShortString(), pending.dim().location().toString(), inMinutes), false);
         }
         return Command.SINGLE_SUCCESS;
     }

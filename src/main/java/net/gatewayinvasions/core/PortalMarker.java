@@ -57,7 +57,7 @@ public class PortalMarker {
                 data.removeActiveNear(portal.dim(), portal.pos(), 0);
                 data.addActive(new ActivePortal(portal.dim(), portal.pos(), now));
                 Component msg = Component.translatable("msg.gatewayinvasions.marker",
-                    portal.pos().getX(), portal.pos().getY(), portal.pos().getZ(), level.dimension().location())
+                    portal.pos().getX(), portal.pos().getY(), portal.pos().getZ(), level.dimension().location().toString())
                     .withStyle(ChatFormatting.AQUA);
                 for (ServerPlayer player : level.players()) {
                     player.sendSystemMessage(msg);

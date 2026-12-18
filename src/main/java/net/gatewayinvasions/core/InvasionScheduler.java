@@ -140,7 +140,7 @@ public class InvasionScheduler {
 
         if (Config.ENABLE_CHAT.get()) {
             Component msg = Component.translatable("msg.gatewayinvasions.warning",
-                Config.WARNING_MINUTES.get(), pos.getX(), pos.getY(), pos.getZ(), level.dimension().location())
+                Config.WARNING_MINUTES.get(), pos.getX(), pos.getY(), pos.getZ(), level.dimension().location().toString())
                 .withStyle(ChatFormatting.GOLD);
             members.forEach(p -> p.sendSystemMessage(msg));
         }
@@ -162,7 +162,7 @@ public class InvasionScheduler {
                     ServerLevel level = server.getLevel(portal.dim());
                     if (level != null) {
                         Component msg = Component.translatable("msg.gatewayinvasions.reminder",
-                            portal.pos().getX(), portal.pos().getY(), portal.pos().getZ(), level.dimension().location())
+                            portal.pos().getX(), portal.pos().getY(), portal.pos().getZ(), level.dimension().location().toString())
                             .withStyle(ChatFormatting.YELLOW);
                         portal.playerIds().forEach(id -> {
                             ServerPlayer p = server.getPlayerList().getPlayer(id);
