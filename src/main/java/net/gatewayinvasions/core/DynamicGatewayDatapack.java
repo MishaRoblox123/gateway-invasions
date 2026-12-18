@@ -177,12 +177,13 @@ public class DynamicGatewayDatapack {
         return wave;
     }
 
-    /** One entity entry: mob id, count and the tier slot's gear/HP modifiers. */
+    /** One entity entry: mob id and count plus the tier slot's gear set. Wave mobs always keep their vanilla HP. */
     private static JsonObject buildEntity(Config.WaveSpec spec, int count) {
         JsonObject entity = new JsonObject();
         entity.addProperty("entity", spec.mobId());
         entity.addProperty("count", count);
 
+        // Vanilla HP: no attribute modifiers are emitted, the hpMultiplier config is unused.
         JsonArray modifiers = new JsonArray();
         String gearSet = GEAR_SETS[Math.min(spec.equipmentLevel(), GEAR_SETS.length - 1)];
         if (!gearSet.isEmpty()) {
@@ -190,16 +191,6 @@ public class DynamicGatewayDatapack {
             gear.addProperty("type", "gateways:gear_set");
             gear.addProperty("gear_set", gearSet);
             modifiers.add(gear);
-        }
-        if (Math.abs(spec.hpMultiplier() - 1.0) > 1.0E-3) {
-            // RandomAttributeModifier (constant mode): attribute, operation, value (float).
-            JsonObject hp = new JsonObject();
-            hp.addProperty("type", "gateways:attribute");
-            hp.addProperty("attribute", "minecraft:generic.max_health");
-            hp.addProperty("operation", "add_multiplied_total");
-            double amount = Math.max(-0.9, spec.hpMultiplier() - 1.0);
-            hp.addProperty("value", amount);
-            modifiers.add(hp);
         }
         if (!modifiers.isEmpty()) {
             entity.add("modifiers", modifiers);

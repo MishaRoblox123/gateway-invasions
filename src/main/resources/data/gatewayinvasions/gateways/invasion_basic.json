@@ -37,13 +37,7 @@
           "modifiers": [
             {
               "type": "gateways:gear_set",
-              "gear_set": "gateways:iron"
-            },
-            {
-              "type": "gateways:attribute",
-              "attribute": "minecraft:generic.max_health",
-              "operation": "add_multiplied_total",
-              "value": 0.5
+              "gear_set": "gateways:chain_with_bow"
             }
           ]
         }

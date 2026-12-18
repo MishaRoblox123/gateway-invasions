@@ -27,15 +27,7 @@
       "entities": [
         {
           "entity": "minecraft:blaze",
-          "count": 3,
-          "modifiers": [
-            {
-              "type": "gateways:attribute",
-              "attribute": "minecraft:generic.max_health",
-              "operation": "add_multiplied_total",
-              "value": 0.5
-            }
-          ]
+          "count": 3
         },
         {
           "entity": "minecraft:witch",
@@ -59,15 +51,7 @@
         },
         {
           "entity": "minecraft:ravager",
-          "count": 2,
-          "modifiers": [
-            {
-              "type": "gateways:attribute",
-              "attribute": "minecraft:generic.max_health",
-              "operation": "add_multiplied_total",
-              "value": 0.5
-            }
-          ]
+          "count": 2
         }
       ],
       "max_wave_time": 1400,

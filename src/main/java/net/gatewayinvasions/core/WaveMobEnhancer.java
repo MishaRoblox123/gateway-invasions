@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -59,6 +60,9 @@ public class WaveMobEnhancer {
         mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_DURATION_TICKS, 0, true, false, false));
         if (mob instanceof Zombie zombie) {
             disarmZombie(zombie);
+        }
+        else if (mob instanceof Skeleton skeleton && skeleton.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+            skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
         }
         if (mob instanceof Mob m && m.level() instanceof ServerLevel level) {
             retarget(m, level);

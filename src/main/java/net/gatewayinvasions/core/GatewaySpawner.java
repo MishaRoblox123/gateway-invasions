@@ -154,17 +154,26 @@ public final class GatewaySpawner {
             }
         }
 
-        // Last resort so a portal always opens: any loaded classic (non-Endless) Gateway.
-        // Endless Gateways are filtered out by type and can never be selected.
-        return GatewayRegistry.INSTANCE.getValues().stream()
+        // Last resort so a portal always opens: prefer this mod's own definitions, then
+        // any loaded classic (non-Endless) Gateway. Endless Gateways are filtered out
+        // by type and can never be selected.
+        List<DynamicHolder<Gateway>> anyNormal = GatewayRegistry.INSTANCE.getValues().stream()
             .filter(NormalGateway.class::isInstance)
             .map(g -> GatewayRegistry.INSTANCE.holder(g))
             .filter(DynamicHolder::isBound)
+            .toList();
+        DynamicHolder<Gateway> fallback = anyNormal.stream()
+            .filter(h -> h.getId().getNamespace().equals(GatewayInvasions.MODID))
             .findFirst()
-            .orElseGet(() -> {
-                GatewayInvasions.LOGGER.error("No usable Gateway definition is loaded; aborting portal spawn.");
-                return GatewayRegistry.INSTANCE.emptyHolder();
-            });
+            .orElseGet(() -> anyNormal.stream().findFirst().orElse(null));
+        if (fallback == null) {
+            GatewayInvasions.LOGGER.error("No usable Gateway definition is loaded; aborting portal spawn.");
+            return GatewayRegistry.INSTANCE.emptyHolder();
+        }
+        if (!fallback.getId().getNamespace().equals(GatewayInvasions.MODID)) {
+            GatewayInvasions.LOGGER.warn("Falling back to a foreign Gateway definition {} because none of this mod's is loaded.", fallback.getId());
+        }
+        return fallback;
     }
 
     /** The addon-owned gateway candidates per difficulty tier, with selection weights. */
@@ -174,7 +183,9 @@ public final class GatewaySpawner {
                 new WeightedId(DynamicGatewayDatapack.tierId(3), 10),
                 new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_elite"), 4));
             case 2 -> List.of(
-                new WeightedId(DynamicGatewayDatapack.tierId(2), 10));
+                new WeightedId(DynamicGatewayDatapack.tierId(2), 10),
+                // Static fallback: dynamic_tier2 only loads once the world datapack is picked up (/reload).
+                new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_elite"), 3));
             default -> List.of(
                 new WeightedId(DynamicGatewayDatapack.tierId(1), 10),
                 new WeightedId(ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "invasion_basic"), 6));
