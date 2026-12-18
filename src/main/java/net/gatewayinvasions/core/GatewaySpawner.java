@@ -56,6 +56,16 @@ public final class GatewaySpawner {
      * @return true if the portal was spawned
      */
     public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets) {
+        return spawnGateway(level, pos, targets, false);
+    }
+
+    /**
+     * Opens a Gateway portal at the given position.
+     *
+     * @param needsPlatform when true (air fallback), a temporary dirt platform is built
+     *                      under the portal and evaporates when the portal ends
+     */
+    public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets, boolean needsPlatform) {
         int tier = tierForGroup(level, targets);
         DynamicHolder<Gateway> holder = pickGateway(level, tier);
         if (!holder.isBound()) {
@@ -91,7 +101,8 @@ public final class GatewaySpawner {
         level.addFreshEntity(entity);
         entity.onGateCreated();
 
-        registerMarker(level, pos);
+        long[] platform = needsPlatform ? buildPlatform(level, pos) : new long[0];
+        registerMarker(level, pos, platform);
         playOpeningFx(level, pos);
         announceOpening(level, pos, targets, holder.getId());
         return true;
@@ -163,9 +174,56 @@ public final class GatewaySpawner {
             .orElse(null);
     }
 
-    private static void registerMarker(ServerLevel level, BlockPos pos) {
+    private static void registerMarker(ServerLevel level, BlockPos pos, long[] platform) {
         InvasionWorldData data = InvasionWorldData.get(level.getServer());
-        data.addActive(new ActivePortal(level.dimension(), pos, level.getServer().overworld().getGameTime()));
+        data.addActive(new ActivePortal(level.dimension(), pos, level.getServer().overworld().getGameTime(), platform));
+    }
+
+    /**
+     * Builds the temporary dirt platform under a floating portal (8x8 at y-1). Only
+     * replaceable blocks (air, plants, fluids) are overwritten.
+     *
+     * @return the packed positions of the blocks actually placed
+     */
+    private static long[] buildPlatform(ServerLevel level, BlockPos pos) {
+        List<Long> placed = new ArrayList<>();
+        int y = pos.getY() - 1;
+        for (int dx = -4; dx <= 3; dx++) {
+            for (int dz = -4; dz <= 3; dz++) {
+                BlockPos p = new BlockPos(pos.getX() + dx, y, pos.getZ() + dz);
+                if (!level.getWorldBorder().isWithinBounds(p.getX(), p.getZ())) {
+                    continue;
+                }
+                if (level.getBlockState(p).canBeReplaced()) {
+                    level.setBlock(p, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 3);
+                    placed.add(p.asLong());
+                }
+            }
+        }
+        if (!placed.isEmpty()) {
+            GatewayInvasions.LOGGER.info("Built a temporary {} block dirt platform under a floating portal at {}.", placed.size(), pos);
+        }
+        return placed.stream().mapToLong(Long::longValue).toArray();
+    }
+
+    /**
+     * Removes tracked markers for a portal that just ended near the given position and
+     * evaporates any temporary platform blocks (only if they are still dirt).
+     */
+    public static void clearMarker(ServerLevel level, BlockPos pos) {
+        InvasionWorldData data = InvasionWorldData.get(level.getServer());
+        List<ActivePortal> removed = data.removeActiveNear(level.dimension(), pos, 48 * 48);
+        for (ActivePortal portal : removed) {
+            for (long packed : portal.platform()) {
+                BlockPos p = BlockPos.of(packed);
+                if (level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.DIRT)) {
+                    level.removeBlock(p, false);
+                }
+            }
+            if (portal.platform().length > 0) {
+                GatewayInvasions.LOGGER.info("Evaporated a temporary platform at {}.", portal.pos());
+            }
+        }
     }
 
     private static void playOpeningFx(ServerLevel level, BlockPos pos) {
@@ -193,12 +251,6 @@ public final class GatewaySpawner {
                 player.sendSystemMessage(msg);
             }
         }
-    }
-
-    /** Removes any tracked marker for a portal that just ended near the given position. */
-    public static void clearMarker(ServerLevel level, BlockPos pos) {
-        InvasionWorldData data = InvasionWorldData.get(level.getServer());
-        data.removeActiveNear(level.dimension(), pos, 48 * 48);
     }
 
     private record WeightedEntry(DynamicHolder<Gateway> holder, int weight) {}

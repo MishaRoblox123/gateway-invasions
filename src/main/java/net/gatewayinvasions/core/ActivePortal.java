@@ -11,6 +11,11 @@ import net.minecraft.world.level.Level;
  * @param dim            dimension the portal is open in
  * @param pos            exact block position of the portal
  * @param lastReminderAt overworld game time of the last chat reminder
+ * @param platform       packed positions of the temporary dirt platform blocks, empty if none
  */
-public record ActivePortal(ResourceKey<Level> dim, BlockPos pos, long lastReminderAt) {
+public record ActivePortal(ResourceKey<Level> dim, BlockPos pos, long lastReminderAt, long[] platform) {
+
+    public static ActivePortal of(ResourceKey<Level> dim, BlockPos pos, long lastReminderAt) {
+        return new ActivePortal(dim, pos, lastReminderAt, new long[0]);
+    }
 }

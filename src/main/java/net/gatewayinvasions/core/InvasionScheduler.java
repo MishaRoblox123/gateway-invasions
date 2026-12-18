@@ -143,15 +143,16 @@ public class InvasionScheduler {
 
         int min = Config.PORTAL_DISTANCE_MIN.get();
         int max = Config.PORTAL_DISTANCE_MAX.get();
-        BlockPos pos = PortalPlacer.findSpawnPos(level, new Vec3(cx, 0, cz), min, max, random);
-        if (pos == null) {
+        PortalPlacer.SpawnTarget target = PortalPlacer.findSpawnPos(level, new Vec3(cx, 0, cz), min, max, random);
+        if (target == null) {
             return false;
         }
+        BlockPos pos = target.pos();
 
         // The portal will open after the warning delay.
         long openAt = server.overworld().getGameTime() + Config.WARNING_MINUTES.get() * 20L * 60L;
         List<java.util.UUID> ids = members.stream().map(ServerPlayer::getUUID).toList();
-        data.addPending(new PendingPortal(level.dimension(), pos, openAt, ids, false));
+        data.addPending(new PendingPortal(level.dimension(), pos, openAt, ids, false, target.needsPlatform()));
 
         // Group shares one portal: reset everyone's counters now.
         for (ServerPlayer member : members) {
@@ -206,7 +207,7 @@ public class InvasionScheduler {
                     .map(id -> server.getPlayerList().getPlayer(id))
                     .filter(p -> p != null && p.serverLevel() == level)
                     .toList();
-                if (!GatewaySpawner.spawnGateway(level, portal.pos(), targets)) {
+                if (!GatewaySpawner.spawnGateway(level, portal.pos(), targets, portal.needsPlatform())) {
                     GatewayInvasions.LOGGER.warn("Failed to open a scheduled portal at {} in {}.", portal.pos(), portal.dim().location());
                 }
             }
@@ -216,11 +217,12 @@ public class InvasionScheduler {
     /** Opens the portal immediately at a computed position (used by the test command). */
     public static boolean forceSpawn(ServerLevel level, ServerPlayer anchor) {
         net.minecraft.util.RandomSource random = level.getRandom();
-        BlockPos pos = PortalPlacer.findSpawnPos(level, anchor.position(), Config.PORTAL_DISTANCE_MIN.get(), Config.PORTAL_DISTANCE_MAX.get(), random);
-        if (pos == null) {
+        PortalPlacer.SpawnTarget target = PortalPlacer.findSpawnPos(level, anchor.position(),
+            Config.PORTAL_DISTANCE_MIN.get(), Config.PORTAL_DISTANCE_MAX.get(), random);
+        if (target == null) {
             return false;
         }
-        level.playSound(null, pos, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 1.0F, 0.6F);
-        return GatewaySpawner.spawnGateway(level, pos, List.of(anchor));
+        level.playSound(null, target.pos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 1.0F, 0.6F);
+        return GatewaySpawner.spawnGateway(level, target.pos(), List.of(anchor), target.needsPlatform());
     }
 }

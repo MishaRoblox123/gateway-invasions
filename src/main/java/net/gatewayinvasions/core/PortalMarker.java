@@ -55,7 +55,7 @@ public class PortalMarker {
 
             if (!hasNearbyPlayer && Config.ENABLE_CHAT.get() && now - portal.lastReminderAt() >= REMINDER_COOLDOWN_TICKS) {
                 data.removeActiveNear(portal.dim(), portal.pos(), 0);
-                data.addActive(new ActivePortal(portal.dim(), portal.pos(), now));
+                data.addActive(new ActivePortal(portal.dim(), portal.pos(), now, portal.platform()));
                 Component msg = Component.translatable("msg.gatewayinvasions.marker",
                     portal.pos().getX(), portal.pos().getY(), portal.pos().getZ(), level.dimension().location().toString())
                     .withStyle(ChatFormatting.AQUA);

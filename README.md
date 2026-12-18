@@ -11,8 +11,11 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
    players within `mergePortalRadius` (default 100) blocks of each other share **one** portal,
    opened roughly at the group centroid. Counters of the whole group are reset.
 3. **Safe placement** – `PortalPlacer` tries up to 25 random spots `portalDistanceMin..portalDistanceMax`
-   (default 20..40) from the group centroid: solid surface, no fluids, 3 blocks of vertical clearance,
-   inside the world border.
+   (default 20..40) from the group centroid: the portal rests on the first block with collision
+   (slabs, stairs, carpets and snow layers count as valid ground; grass, flowers and fluids are
+   skipped), no fluids, 3 blocks of vertical clearance, inside the world border. If no safe spot
+   exists, the portal opens **in the air** 3 blocks above the terrain at the centroid, standing on
+   a temporary 8x8 dirt platform that evaporates when the portal ends.
 4. **Warnings & opening** – chat warning `warningMinutes` (default 5) before opening, a reminder one
    minute before, then `GatewaySpawner` opens the portal exactly like GTE's own Gate Pearl:
    `GatewayRegistry` → `DynamicHolder<Gateway>` → `createEntity()` → spacing/collision checks →

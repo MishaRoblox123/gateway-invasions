@@ -108,9 +108,21 @@ public class InvasionWorldData extends SavedData {
         return this.activePortals;
     }
 
-    public void removeActiveNear(ResourceKey<Level> dim, BlockPos pos, double radiusSq) {
-        this.activePortals.removeIf(p -> p.dim().equals(dim) && p.pos().distSqr(pos) <= radiusSq);
+    /**
+     * Removes tracked portals near the given position and returns them (the caller
+     * needs the platform blocks to evaporate temporary platforms).
+     */
+    public List<ActivePortal> removeActiveNear(ResourceKey<Level> dim, BlockPos pos, double radiusSq) {
+        List<ActivePortal> removed = new ArrayList<>();
+        this.activePortals.removeIf(p -> {
+            if (p.dim().equals(dim) && p.pos().distSqr(pos) <= radiusSq) {
+                removed.add(p);
+                return true;
+            }
+            return false;
+        });
         this.setDirty();
+        return removed;
     }
 
     public void save() {
@@ -149,6 +161,7 @@ public class InvasionWorldData extends SavedData {
             p.playerIds().forEach(id -> players.add(StringTag.valueOf(id.toString())));
             entry.put("Players", players);
             entry.putBoolean("Reminder", p.sentReminder());
+            entry.putBoolean("NeedsPlatform", p.needsPlatform());
             pending.add(entry);
         }
         tag.put("PendingPortals", pending);
@@ -159,6 +172,7 @@ public class InvasionWorldData extends SavedData {
             entry.putString("Dim", p.dim().location().toString());
             entry.putLong("Pos", p.pos().asLong());
             entry.putLong("LastReminder", p.lastReminderAt());
+            entry.putLongArray("Platform", p.platform());
             active.add(entry);
         }
         tag.put("ActivePortals", active);
@@ -195,7 +209,8 @@ public class InvasionWorldData extends SavedData {
                 BlockPos.of(entry.getLong("Pos")),
                 entry.getLong("OpenAt"),
                 players,
-                entry.getBoolean("Reminder")));
+                entry.getBoolean("Reminder"),
+                entry.getBoolean("NeedsPlatform")));
         }
 
         ListTag active = tag.getList("ActivePortals", Tag.TAG_COMPOUND);
@@ -204,7 +219,8 @@ public class InvasionWorldData extends SavedData {
             data.activePortals.add(new ActivePortal(
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(entry.getString("Dim"))),
                 BlockPos.of(entry.getLong("Pos")),
-                entry.getLong("LastReminder")));
+                entry.getLong("LastReminder"),
+                entry.getLongArray("Platform")));
         }
 
         return data;
