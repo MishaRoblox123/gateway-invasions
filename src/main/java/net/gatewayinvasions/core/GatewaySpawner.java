@@ -57,7 +57,7 @@ public final class GatewaySpawner {
      * @return true if the portal was spawned
      */
     public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets) {
-        return spawnGateway(level, pos, targets, false);
+        return spawnGateway(level, pos, targets, false, 0);
     }
 
     /**
@@ -65,9 +65,11 @@ public final class GatewaySpawner {
      *
      * @param needsPlatform when true (air fallback), a temporary dirt platform is built
      *                      under the portal and evaporates when the portal ends
+     * @param forcedTier    0 = automatic tier from the players' play time; 1-3 = the
+     *                      basic/normal/hard difficulty chosen by the spawn command
      */
-    public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets, boolean needsPlatform) {
-        int tier = tierForGroup(level, targets);
+    public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets, boolean needsPlatform, int forcedTier) {
+        int tier = forcedTier > 0 ? forcedTier : tierForGroup(level, targets);
         DynamicHolder<Gateway> holder = pickGateway(level, tier);
         if (!holder.isBound()) {
             GatewayInvasions.LOGGER.error("No bound Gateway definition could be resolved; skipping portal spawn.");

@@ -149,14 +149,39 @@ public class DynamicGatewayDatapack {
     }
 
     /** One wave: a weighted-random mob entry from the tier pool plus GTE wave modifiers for gear and HP. */
+    /**
+     * One wave: two randomly-weighted mob entries from the tier pool (so waves mix
+     * different mob types, e.g. zombies + skeletons), plus GTE wave modifiers for gear
+     * and HP. The final wave carries the rolled completion rewards.
+     */
     private static JsonObject buildWave(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots, boolean finalWave) {
-        Config.WaveSpec spec = pickWeighted(random, tierSlots);
+        Config.WaveSpec first = pickWeighted(random, tierSlots, null);
+        Config.WaveSpec second = pickWeighted(random, tierSlots, first.mobId());
+
+        JsonArray entities = new JsonArray();
+        if (second == null) {
+            entities.add(buildEntity(first, Math.max(1, first.count())));
+        }
+        else {
+            // Split the wave's total count randomly between the two rolled mob types.
+            int total = Math.max(2, first.count());
+            int firstCount = 1 + random.nextInt(total - 1);
+            entities.add(buildEntity(first, firstCount));
+            entities.add(buildEntity(second, total - firstCount));
+        }
 
         JsonObject wave = new JsonObject();
-        JsonArray entities = new JsonArray();
+        wave.add("entities", entities);
+        wave.addProperty("max_wave_time", Config.MAX_WAVE_TIME.get() + (finalWave ? 300 : 0));
+        wave.addProperty("setup_time", Config.SETUP_TIME.get());
+        return wave;
+    }
+
+    /** One entity entry: mob id, count and the tier slot's gear/HP modifiers. */
+    private static JsonObject buildEntity(Config.WaveSpec spec, int count) {
         JsonObject entity = new JsonObject();
         entity.addProperty("entity", spec.mobId());
-        entity.addProperty("count", spec.count());
+        entity.addProperty("count", count);
 
         JsonArray modifiers = new JsonArray();
         String gearSet = GEAR_SETS[Math.min(spec.equipmentLevel(), GEAR_SETS.length - 1)];
@@ -179,18 +204,18 @@ public class DynamicGatewayDatapack {
         if (!modifiers.isEmpty()) {
             entity.add("modifiers", modifiers);
         }
-        entities.add(entity);
-        wave.add("entities", entities);
-
-        wave.addProperty("max_wave_time", Config.MAX_WAVE_TIME.get() + (finalWave ? 300 : 0));
-        wave.addProperty("setup_time", Config.SETUP_TIME.get());
-        return wave;
+        return entity;
     }
 
-    /** Weighted random selection among enabled (weight > 0, valid mob id) slots of a tier pool. */
-    private static Config.WaveSpec pickWeighted(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots) {
+    /**
+     * Weighted random selection among enabled (weight > 0, valid mob id) slots of a tier
+     * pool. When {@code excludeMobId} is non-null the selection is used for the second
+     * wave member and returns null if no different mob type is available.
+     */
+    private static Config.WaveSpec pickWeighted(net.minecraft.util.RandomSource random, List<Config.WaveSpec> tierSlots, String excludeMobId) {
         List<Config.WaveSpec> enabled = tierSlots.stream()
             .filter(w -> w.weight() > 0)
+            .filter(w -> excludeMobId == null || !w.mobId().equals(excludeMobId))
             .filter(w -> {
                 try {
                     return BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(w.mobId()));
@@ -202,8 +227,9 @@ public class DynamicGatewayDatapack {
             .toList();
 
         if (enabled.isEmpty()) {
-            // Absolute fallback so the gateway never ends up with an empty wave.
-            return tierSlots.get(0);
+            // Absolute fallback so the gateway never ends up with an empty wave;
+            // for the second member (exclusion set) there is simply no second type.
+            return excludeMobId == null ? tierSlots.get(0) : null;
         }
 
         int total = enabled.stream().mapToInt(Config.WaveSpec::weight).sum();

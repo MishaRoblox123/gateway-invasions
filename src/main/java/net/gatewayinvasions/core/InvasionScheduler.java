@@ -207,7 +207,7 @@ public class InvasionScheduler {
                     .map(id -> server.getPlayerList().getPlayer(id))
                     .filter(p -> p != null && p.serverLevel() == level)
                     .toList();
-                if (!GatewaySpawner.spawnGateway(level, portal.pos(), targets, portal.needsPlatform())) {
+                if (!GatewaySpawner.spawnGateway(level, portal.pos(), targets, portal.needsPlatform(), 0)) {
                     GatewayInvasions.LOGGER.warn("Failed to open a scheduled portal at {} in {}.", portal.pos(), portal.dim().location());
                 }
             }
@@ -216,6 +216,15 @@ public class InvasionScheduler {
 
     /** Opens the portal immediately at a computed position (used by the test command). */
     public static boolean forceSpawn(ServerLevel level, ServerPlayer anchor) {
+        return forceSpawn(level, anchor, 0);
+    }
+
+    /**
+     * Opens the portal immediately with an explicit difficulty tier.
+     *
+     * @param forcedTier 0 = automatic tier from play time; 1-3 = basic/normal/hard
+     */
+    public static boolean forceSpawn(ServerLevel level, ServerPlayer anchor, int forcedTier) {
         net.minecraft.util.RandomSource random = level.getRandom();
         PortalPlacer.SpawnTarget target = PortalPlacer.findSpawnPos(level, anchor.position(),
             Config.PORTAL_DISTANCE_MIN.get(), Config.PORTAL_DISTANCE_MAX.get(), random);
@@ -223,6 +232,6 @@ public class InvasionScheduler {
             return false;
         }
         level.playSound(null, target.pos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 1.0F, 0.6F);
-        return GatewaySpawner.spawnGateway(level, target.pos(), List.of(anchor), target.needsPlatform());
+        return GatewaySpawner.spawnGateway(level, target.pos(), List.of(anchor), target.needsPlatform(), forcedTier);
     }
 }

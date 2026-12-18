@@ -5,9 +5,15 @@ import java.util.List;
 import dev.shadowsoffire.gateways.event.GateEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -16,10 +22,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * Enhances all wave mobs of invasion portals:
  * <ul>
- *   <li><b>Fall damage immunity</b> - fall damage is cancelled for every tagged wave mob,
+ *   <li><b>fall damage immunity</b> - fall damage is cancelled for every tagged wave mob,
  *       so portals on cliffs, in the air or over a platform work as intended,</li>
  *   <li><b>eternal aggro</b> - every two seconds each tagged wave mob re-targets the nearest
- *       player around its portal, so the horde never loses track of its prey.</li>
+ *       player around its portal, so the horde never loses track of its prey,</li>
+ *   <li><b>glowing</b> - every wave mob glows (outline visible through blocks) while its
+ *       invasion is active; the effect is removed when the portal ends,</li>
+ *   <li><b>unarmed zombies</b> - zombies lose all held items; each one has a small chance
+ *       to instead appear holding an iron shovel.</li>
  * </ul>
  *
  * <p>Mobs are marked with a persistent scoreboard tag, so enhancement survives server
@@ -33,6 +43,12 @@ public class WaveMobEnhancer {
     private static final double AGGRO_RANGE_SQ = AGGRO_RANGE * AGGRO_RANGE;
     private static final int RETARGET_INTERVAL_TICKS = 40;
 
+    /** Glowing lasts far longer than any invasion; it is removed explicitly when the portal ends. */
+    private static final int GLOW_DURATION_TICKS = 20 * 60 * 60 * 24;
+
+    /** Chance for an otherwise unarmed zombie to hold an iron shovel. */
+    private static final double SHOVEL_CHANCE = 0.10;
+
     @SubscribeEvent
     public void onWaveEntitySpawned(GateEvent.WaveEntitySpawned event) {
         LivingEntity mob = event.getWaveEntity();
@@ -40,8 +56,21 @@ public class WaveMobEnhancer {
             return;
         }
         mob.addTag(TAG);
+        mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_DURATION_TICKS, 0, true, false, false));
+        if (mob instanceof Zombie zombie) {
+            disarmZombie(zombie);
+        }
         if (mob instanceof Mob m && m.level() instanceof ServerLevel level) {
             retarget(m, level);
+        }
+    }
+
+    /** Removes all held items from a zombie; a small chance leaves it an iron shovel. */
+    private void disarmZombie(Zombie zombie) {
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        zombie.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        if (zombie.level() instanceof ServerLevel level && level.getRandom().nextDouble() < SHOVEL_CHANCE) {
+            zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SHOVEL));
         }
     }
 
@@ -92,10 +121,13 @@ public class WaveMobEnhancer {
         }
     }
 
-    /** Removes the enhancement tag from wave mobs around a portal that just ended. */
+    /** Removes the enhancement tag and glowing effect from wave mobs around a portal that just ended. */
     public static void clearTags(ServerLevel level, net.minecraft.core.BlockPos pos) {
         AABB box = new AABB(pos).inflate(AGGRO_RANGE);
         for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> e.getTags().contains(TAG))) {
+            if (entity instanceof LivingEntity living) {
+                living.removeEffect(MobEffects.GLOWING);
+            }
             entity.removeTag(TAG);
         }
     }

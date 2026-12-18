@@ -30,8 +30,10 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
    gateways are `gateways:normal` (an Endless Gateway can never be selected).
 6. **End of invasions** – at `difficulty.endDay` (default 99) total survived days portals stop
    opening for that player entirely, with a warning `endWarningDays` (default 5) days earlier.
-7. **Waves & rewards** – each generated gateway has `waves.count` waves; every wave picks one
-   weighted-random entry from the tier's pool (gear set by `equipmentLevel`, HP by `hpMultiplier`).
+7. **Waves & rewards** – each generated gateway has `waves.count` waves; every wave mixes two
+   weighted-random mob types from the tier's pool (gear set by `equipmentLevel`, HP by `hpMultiplier`).
+   Zombies spawn unarmed (10 % chance of an iron shovel) and every wave mob glows for the whole
+   invasion, falls damage-free and always knows where the players are.
    Completion rewards are rolled from the `rewards` slots.
 8. **UX** – boss bar with wave progress (GTE's own, toggled via `enableBossBar`), opening sound/particles
    (`GateEvent.Opened`), completion/failure chat (`GateEvent.Completed` / `GateEvent.Failed`), a vertical
@@ -43,7 +45,8 @@ survives server restarts.
 ## Commands (permission level 2)
 
 - `/gatewayinvasions status` – day counters and scheduled portals,
-- `/gatewayinvasions spawn` – open a portal right now (testing).
+- `/gatewayinvasions spawn` – open a portal right now (testing); the difficulty tier is rolled from play time.
+- `/gatewayinvasions spawn basic|normal|hard` – open a portal with an explicit difficulty (tier 1/2/3).
 
 ## Building
 
