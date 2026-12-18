@@ -117,11 +117,11 @@ public class DynamicGatewayDatapack {
             case 2 -> "LARGE";
             default -> "MEDIUM";
         });
-        // Placebo's ColorValue codec only accepts string colors like "0xRRGGBB".
+        // Placebo's color codec only accepts string colors in "#RRGGBB" form.
         gate.addProperty("color", switch (tier) {
-            case 3 -> "0x8A2BE2";
-            case 2 -> "0xE25822";
-            default -> "0x3CB043";
+            case 3 -> "#8A2BE2";
+            case 2 -> "#E25822";
+            default -> "#3CB043";
         });
 
         JsonArray waves = new JsonArray();

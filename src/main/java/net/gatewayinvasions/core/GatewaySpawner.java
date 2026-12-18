@@ -90,19 +90,23 @@ public final class GatewaySpawner {
             return false;
         }
 
+        // Air-fallback portals get their temporary platform before the collision check,
+        // so the portal never collides with the very ground it is supposed to float over.
+        long[] platform = needsPlatform ? buildPlatform(level, pos) : new long[0];
+
         int lifts = 0;
         while (!level.noCollision(entity) && lifts++ < 4) {
             entity.setPos(entity.getX(), entity.getY() + 1, entity.getZ());
         }
         if (!level.noCollision(entity)) {
-            GatewayInvasions.LOGGER.warn("No vertical space for a Gateway at {} in {}.", pos, level.dimension().location());
-            return false;
+            GatewayInvasions.LOGGER.warn("No vertical space for a Gateway at {} in {}; carving space so it can open anyway.",
+                pos, level.dimension().location());
+            carveSpace(level, entity.getBoundingBox());
         }
 
         level.addFreshEntity(entity);
         entity.onGateCreated();
 
-        long[] platform = needsPlatform ? buildPlatform(level, pos) : new long[0];
         registerMarker(level, pos, platform);
         playOpeningFx(level, pos);
         announceOpening(level, pos, targets, holder.getId());
@@ -193,6 +197,21 @@ public final class GatewaySpawner {
      *
      * @return the packed positions of the blocks actually placed
      */
+    /**
+     * Breaks every block with collision inside the given box so the portal can always open,
+     * even when the terrain leaves no room (the portal must never fail to spawn).
+     */
+    private static void carveSpace(ServerLevel level, net.minecraft.world.phys.AABB box) {
+        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
+        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+        for (BlockPos p : BlockPos.betweenClosed(min, max)) {
+            BlockPos immutable = p.immutable();
+            if (!level.getBlockState(immutable).isAir() && !level.getBlockState(immutable).canBeReplaced()) {
+                level.destroyBlock(immutable, false);
+            }
+        }
+    }
+
     private static long[] buildPlatform(ServerLevel level, BlockPos pos) {
         List<Long> placed = new ArrayList<>();
         int y = pos.getY() - 1;
