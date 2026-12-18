@@ -1,0 +1,14 @@
+{
+  "msg.gatewayinvasions.warning": "A Gateway will open in %s minute(s) at %s %s %s (%s)!",
+  "msg.gatewayinvasions.reminder": "The Gateway opens in less than a minute at %s %s %s (%s)!",
+  "msg.gatewayinvasions.opened": "A Gateway (%s) has opened at %s %s %s in %s!",
+  "msg.gatewayinvasions.completed": "The Gateway at %s %s %s has been completed!",
+  "msg.gatewayinvasions.failed": "The Gateway at %s %s %s has failed...",
+  "msg.gatewayinvasions.marker": "A Gateway is still active at %s %s %s (%s).",
+  "cmd.gatewayinvasions.status.header": "Gateway Invasions status:",
+  "cmd.gatewayinvasions.status.player": "- %s: %s/%s in-game days until their portal",
+  "cmd.gatewayinvasions.status.pending": "- Scheduled portal at %s (%s), opening in %s minute(s)",
+  "cmd.gatewayinvasions.players_only": "This command must be run by a player.",
+  "cmd.gatewayinvasions.spawned": "Gateway spawned nearby.",
+  "cmd.gatewayinvasions.spawn_failed": "Could not find a safe spot for the Gateway nearby."
+}

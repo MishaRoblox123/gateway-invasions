@@ -1,0 +1,236 @@
+package net.gatewayinvasions.core;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+
+import dev.shadowsoffire.gateways.gate.normal.NormalGateway;
+import net.gatewayinvasions.GatewayInvasions;
+import net.gatewayinvasions.config.Config;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+/**
+ * Translates the TOML wave/reward configuration into a real Gateways to Eternity
+ * definition: {@code gatewayinvasions:dynamic}, written as a world-level datapack at
+ * {@code <world>/datapacks/gatewayinvasions_dynamic/}.
+ *
+ * <p>Gateways to Eternity loads Gateway definitions from the {@code gateways} folder of
+ * any datapack (its {@link GatewayRegistry} is a Placebo dynamic registry), so the
+ * generated file is picked up by the vanilla datapack pipeline and validated by the
+ * same codecs the mod itself uses. After the file is (re)written, it becomes active on
+ * the next {@code /reload} or server start.
+ */
+public class DynamicGatewayDatapack {
+
+    public static final ResourceLocation DYNAMIC_ID = ResourceLocation.fromNamespaceAndPath(GatewayInvasions.MODID, "dynamic");
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** Maps the config's abstract equipment levels onto GTE's gear sets. */
+    private static final String[] GEAR_SETS = {
+        "", "gateways:leather", "gateways:iron", "gateways:diamond", "gateways:netherite"
+    };
+
+    @SubscribeEvent
+    public void onServerStarted(ServerStartedEvent event) {
+        this.write(event.getServer());
+    }
+
+    @SubscribeEvent
+    public void onConfigReloaded(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == Config.SERVER) {
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            if (server != null) {
+                this.write(server);
+            }
+        }
+    }
+
+    /** Writes (or removes) the generated datapack folder for the current world. */
+    private void write(MinecraftServer server) {
+        Path packDir = server.getWorldPath(LevelResource.ROOT).resolve("datapacks").resolve("gatewayinvasions_dynamic");
+        try {
+            if (!isDynamicEnabled()) {
+                Files.deleteIfExists(packDir);
+                return;
+            }
+
+            JsonObject gate = buildGateway();
+            var result = NormalGateway.CODEC.parse(JsonOps.INSTANCE, gate).result();
+            if (result.isEmpty()) {
+                GatewayInvasions.LOGGER.error("Generated gateway JSON failed codec validation; not writing it.");
+                return;
+            }
+
+            Path dataDir = packDir.resolve("data").resolve(GatewayInvasions.MODID).resolve("gateways");
+            Files.createDirectories(dataDir);
+            Files.writeString(packDir.resolve("pack.mcmeta"), PACK_META);
+            Files.writeString(dataDir.resolve("dynamic.json"), GSON.toJson(gate));
+            GatewayInvasions.LOGGER.info("Wrote the dynamic Gateway definition to {}. Run /reload to apply changes.", dataDir.resolve("dynamic.json"));
+        }
+        catch (IOException ex) {
+            GatewayInvasions.LOGGER.error("Failed to write the dynamic Gateway datapack.", ex);
+        }
+    }
+
+    private static boolean isDynamicEnabled() {
+        boolean referenced = Config.GATEWAY_POOL.get().stream().anyMatch(s -> s.startsWith(DYNAMIC_ID.toString()));
+        return referenced && Config.WAVE_COUNT.get() > 0;
+    }
+
+    /**
+     * Builds the {@code gateways:normal} JSON object: {@code waveCount} waves, each
+     * spawning one randomly-weighted config entry, with the final wave carrying the
+     * rolled completion rewards.
+     */
+    static JsonObject buildGateway() {
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create();
+
+        JsonObject gate = new JsonObject();
+        gate.addProperty("type", "gateways:normal");
+        gate.addProperty("size", switch (Config.GATEWAY_SIZE.get()) {
+            case 0 -> "SMALL";
+            case 2 -> "LARGE";
+            default -> "MEDIUM";
+        });
+        gate.addProperty("color", 0x8A2BE2);
+
+        JsonArray waves = new JsonArray();
+        int waveCount = Config.WAVE_COUNT.get();
+        for (int i = 0; i < waveCount; i++) {
+            waves.add(buildWave(random, i == waveCount - 1));
+        }
+        gate.add("waves", waves);
+
+        JsonArray rewards = buildRewards(random);
+        if (!rewards.isEmpty()) {
+            gate.add("rewards", rewards);
+        }
+
+        JsonObject rules = new JsonObject();
+        rules.addProperty("spacing", 16.0);
+        gate.add("rules", rules);
+
+        if (Config.ENABLE_BOSS_BAR.get()) {
+            JsonObject boss = new JsonObject();
+            boss.addProperty("mode", "boss_bar");
+            gate.add("boss_event", boss);
+        }
+        return gate;
+    }
+
+    /** One wave: a weighted-random mob entry plus GTE wave modifiers for gear and HP. */
+    private static JsonObject buildWave(net.minecraft.util.RandomSource random, boolean finalWave) {
+        Config.WaveSpec spec = pickWeighted(random);
+
+        JsonObject wave = new JsonObject();
+        JsonArray entities = new JsonArray();
+        JsonObject entity = new JsonObject();
+        entity.addProperty("entity", spec.mobId());
+        entity.addProperty("count", spec.count());
+
+        JsonArray modifiers = new JsonArray();
+        String gearSet = GEAR_SETS[Math.min(spec.equipmentLevel(), GEAR_SETS.length - 1)];
+        if (!gearSet.isEmpty()) {
+            JsonObject gear = new JsonObject();
+            gear.addProperty("type", "gateways:gear_set");
+            gear.addProperty("gear_set", gearSet);
+            modifiers.add(gear);
+        }
+        if (Math.abs(spec.hpMultiplier() - 1.0) > 1.0E-3) {
+            JsonObject hp = new JsonObject();
+            hp.addProperty("type", "gateways:attribute");
+            hp.addProperty("attribute", "minecraft:generic.max_health");
+            hp.addProperty("operation", "add_multiplied_total");
+            double amount = Math.max(-0.9, spec.hpMultiplier() - 1.0);
+            hp.addProperty("amount_min", amount);
+            hp.addProperty("amount_max", amount);
+            hp.addProperty("chance", 1.0);
+            modifiers.add(hp);
+        }
+        if (!modifiers.isEmpty()) {
+            entity.add("modifiers", modifiers);
+        }
+        entities.add(entity);
+        wave.add("entities", entities);
+
+        wave.addProperty("max_wave_time", Config.MAX_WAVE_TIME.get() + (finalWave ? 300 : 0));
+        wave.addProperty("setup_time", Config.SETUP_TIME.get());
+        return wave;
+    }
+
+    /** Weighted random selection among enabled (weight > 0, valid mob id) slots. */
+    private static Config.WaveSpec pickWeighted(net.minecraft.util.RandomSource random) {
+        List<Config.WaveSpec> enabled = Config.WAVES.stream()
+            .filter(w -> w.weight() > 0)
+            .filter(w -> {
+                try {
+                    return BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(w.mobId()));
+                }
+                catch (Exception ex) {
+                    return false;
+                }
+            })
+            .toList();
+
+        if (enabled.isEmpty()) {
+            // Absolute fallback so the gateway never ends up with an empty wave.
+            return Config.WAVES.get(0);
+        }
+
+        int total = enabled.stream().mapToInt(Config.WaveSpec::weight).sum();
+        int roll = random.nextInt(total);
+        for (Config.WaveSpec spec : enabled) {
+            roll -= spec.weight();
+            if (roll < 0) {
+                return spec;
+            }
+        }
+        return enabled.get(enabled.size() - 1);
+    }
+
+    /** Rolls each reward slot against its chance; hits become stack rewards. */
+    private static JsonArray buildRewards(net.minecraft.util.RandomSource random) {
+        JsonArray rewards = new JsonArray();
+        int count = Math.min(Config.REWARD_COUNT.get(), Config.REWARDS.size());
+        for (int i = 0; i < count; i++) {
+            Config.RewardSpec spec = Config.REWARDS.get(i);
+            if (random.nextDouble() >= spec.chance()) {
+                continue;
+            }
+            JsonObject stack = new JsonObject();
+            stack.addProperty("id", spec.itemId());
+            int amount = spec.minCount() + random.nextInt(Math.max(1, spec.maxCount() - spec.minCount() + 1));
+            stack.addProperty("count", amount);
+
+            JsonObject reward = new JsonObject();
+            reward.addProperty("type", "gateways:stack");
+            reward.add("stack", stack);
+            rewards.add(reward);
+        }
+        return rewards;
+    }
+
+    private static final String PACK_META = """
+        {
+          "pack": {
+            "description": "Gateway Invasions - dynamic gateway generated from the server config.",
+            "pack_format": 48
+          }
+        }
+        """;
+}

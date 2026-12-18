@@ -1,0 +1,63 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.107'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+neoForge {
+    version = neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        gatewayinvasions {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = 'ShadowsOfFire'
+        url = 'https://maven.shadowsoffire.dev/releases'
+        content {
+            includeGroup 'dev.shadowsoffire'
+        }
+    }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://www.cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
+}
+
+dependencies {
+    // Gateways to Eternity for 1.21.1 (NeoForge). Placebo is pulled in transitively from the same maven.
+    implementation "dev.shadowsoffire:GatewaysToEternity:${minecraft_version}-${gte_version}"
+
+    // Alternative dependency if the Shadows-of-Fire maven is unreachable
+    // (CurseForge file 6926284 = GatewaysToEternity-1.21.1-5.1.0.jar):
+    // implementation 'curse.maven:gateways-to-eternity-417802:6926284'
+}

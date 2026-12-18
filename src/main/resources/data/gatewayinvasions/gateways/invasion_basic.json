@@ -1,0 +1,93 @@
+{
+  "type": "gateways:normal",
+  "size": "MEDIUM",
+  "color": 8323072,
+  "waves": [
+    {
+      "entities": [
+        {
+          "entity": "minecraft:zombie",
+          "count": 4,
+          "modifiers": [
+            {
+              "type": "gateways:gear_set",
+              "gear_set": "gateways:leather"
+            }
+          ]
+        }
+      ],
+      "max_wave_time": 900,
+      "setup_time": 150
+    },
+    {
+      "entities": [
+        {
+          "entity": "minecraft:skeleton",
+          "count": 4
+        }
+      ],
+      "max_wave_time": 900,
+      "setup_time": 100
+    },
+    {
+      "entities": [
+        {
+          "entity": "minecraft:zombie",
+          "count": 6,
+          "modifiers": [
+            {
+              "type": "gateways:gear_set",
+              "gear_set": "gateways:iron"
+            },
+            {
+              "type": "gateways:attribute",
+              "attribute": "minecraft:generic.max_health",
+              "operation": "add_multiplied_total",
+              "amount_min": 0.5,
+              "amount_max": 0.5,
+              "chance": 1.0
+            }
+          ]
+        }
+      ],
+      "max_wave_time": 1000,
+      "setup_time": 100
+    },
+    {
+      "entities": [
+        {
+          "entity": "minecraft:vindicator",
+          "count": 2,
+          "modifiers": [
+            {
+              "type": "gateways:gear_set",
+              "gear_set": "gateways:diamond"
+            }
+          ]
+        },
+        {
+          "entity": "minecraft:ravager",
+          "count": 1
+        }
+      ],
+      "max_wave_time": 1200,
+      "setup_time": 150
+    }
+  ],
+  "rewards": [
+    {
+      "type": "gateways:stack",
+      "stack": {
+        "id": "minecraft:diamond",
+        "count": 2
+      }
+    },
+    {
+      "type": "gateways:experience",
+      "experience": 250
+    }
+  ],
+  "rules": {
+    "spacing": 16
+  }
+}

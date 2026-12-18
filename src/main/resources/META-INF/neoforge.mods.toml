@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="gatewayinvasions"
+version="1.0.0"
+displayName="Gateway Invasions"
+authors="Gateway Invasions Team"
+description='''Periodically opens Gateways to Eternity portals near players, with player-group merging, config-driven waves, warnings, and portal markers.'''
+
+[[dependencies.gatewayinvasions]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.gatewayinvasions]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.22)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.gatewayinvasions]]
+    modId="gateways"
+    type="required"
+    versionRange="[5,)"
+    ordering="AFTER"
+    side="BOTH"

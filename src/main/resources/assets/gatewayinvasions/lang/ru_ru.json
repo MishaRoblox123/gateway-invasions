@@ -1,0 +1,14 @@
+{
+  "msg.gatewayinvasions.warning": "Портал откроется через %s мин. на %s %s %s (%s)!",
+  "msg.gatewayinvasions.reminder": "Портал откроется менее чем через минуту на %s %s %s (%s)!",
+  "msg.gatewayinvasions.opened": "Портал (%s) открыт на %s %s %s в %s!",
+  "msg.gatewayinvasions.completed": "Портал на %s %s %s успешно завершён!",
+  "msg.gatewayinvasions.failed": "Портал на %s %s %s провален...",
+  "msg.gatewayinvasions.marker": "Портал всё ещё активен: %s %s %s (%s).",
+  "cmd.gatewayinvasions.status.header": "Статус Gateway Invasions:",
+  "cmd.gatewayinvasions.status.player": "- %s: %s/%s игровых дней до портала",
+  "cmd.gatewayinvasions.status.pending": "- Запланированный портал на %s (%s), открытие через %s мин.",
+  "cmd.gatewayinvasions.players_only": "Эта команда доступна только игроку.",
+  "cmd.gatewayinvasions.spawned": "Портал заспавнен поблизости.",
+  "cmd.gatewayinvasions.spawn_failed": "Не удалось найти безопасное место для портала."
+}

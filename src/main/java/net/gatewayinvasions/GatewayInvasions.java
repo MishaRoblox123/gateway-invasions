@@ -1,0 +1,53 @@
+package net.gatewayinvasions;
+
+import com.mojang.logging.LogUtils;
+import net.gatewayinvasions.command.InvasionCommand;
+import net.gatewayinvasions.config.Config;
+import net.gatewayinvasions.core.DynamicGatewayDatapack;
+import net.gatewayinvasions.core.GatewaySpawner;
+import net.gatewayinvasions.core.InvasionScheduler;
+import net.gatewayinvasions.core.PortalMarker;
+import net.gatewayinvasions.event.GateEventHandler;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+
+/**
+ * Gateway Invasions - an addon for Gateways to Eternity (NeoForge 1.21.1).
+ *
+ * <p>Every {@code daysBetweenPortals} in-game days, a Gateway portal opens in a safe spot
+ * 20-40 blocks from each player (players within {@code mergePortalRadius} share one portal).
+ * Waves, rewards and FX are driven by the TOML config and by Gateways to Eternity's
+ * public API ({@code GatewayRegistry}, {@code GatewayEntity}, {@code GateEvent}).
+ */
+@Mod(GatewayInvasions.MODID)
+public class GatewayInvasions {
+
+    public static final String MODID = "gatewayinvasions";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public GatewayInvasions(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT);
+        container.registerConfig(ModConfig.Type.SERVER, Config.SERVER);
+
+        modBus.addListener(this::commonSetup);
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event) {
+        // Game-bus handlers: scheduling, FX reactions, markers and datapack generation.
+        NeoForge.EVENT_BUS.register(new InvasionScheduler());
+        NeoForge.EVENT_BUS.register(new GateEventHandler());
+        NeoForge.EVENT_BUS.register(new PortalMarker());
+        NeoForge.EVENT_BUS.register(new DynamicGatewayDatapack());
+
+        // /gatewayinvasions status|spawn
+        NeoForge.EVENT_BUS.addListener(InvasionCommand::register);
+
+        GatewaySpawner.warmup();
+        GatewayInvasions.LOGGER.info("Gateway Invasions initialized (addon for Gateways to Eternity).");
+    }
+}

@@ -1,0 +1,113 @@
+{
+  "type": "gateways:normal",
+  "size": "LARGE",
+  "color": 12255232,
+  "waves": [
+    {
+      "entities": [
+        {
+          "entity": "minecraft:zombie",
+          "count": 8,
+          "modifiers": [
+            {
+              "type": "gateways:gear_set",
+              "gear_set": "gateways:iron"
+            }
+          ]
+        },
+        {
+          "entity": "minecraft:skeleton",
+          "count": 4
+        }
+      ],
+      "max_wave_time": 1000,
+      "setup_time": 150
+    },
+    {
+      "entities": [
+        {
+          "entity": "minecraft:blaze",
+          "count": 3,
+          "modifiers": [
+            {
+              "type": "gateways:attribute",
+              "attribute": "minecraft:generic.max_health",
+              "operation": "add_multiplied_total",
+              "amount_min": 0.5,
+              "amount_max": 0.5,
+              "chance": 1.0
+            }
+          ]
+        },
+        {
+          "entity": "minecraft:witch",
+          "count": 1
+        }
+      ],
+      "max_wave_time": 1100,
+      "setup_time": 150
+    },
+    {
+      "entities": [
+        {
+          "entity": "minecraft:vindicator",
+          "count": 4,
+          "modifiers": [
+            {
+              "type": "gateways:gear_set",
+              "gear_set": "gateways:diamond"
+            }
+          ]
+        },
+        {
+          "entity": "minecraft:ravager",
+          "count": 2,
+          "modifiers": [
+            {
+              "type": "gateways:attribute",
+              "attribute": "minecraft:generic.max_health",
+              "operation": "add_multiplied_total",
+              "amount_min": 0.5,
+              "amount_max": 0.5,
+              "chance": 1.0
+            }
+          ]
+        }
+      ],
+      "max_wave_time": 1400,
+      "setup_time": 200
+    },
+    {
+      "entities": [
+        {
+          "entity": "minecraft:wither_skeleton",
+          "count": 4,
+          "modifiers": [
+            {
+              "type": "gateways:gear_set",
+              "gear_set": "gateways:netherite"
+            }
+          ]
+        }
+      ],
+      "max_wave_time": 1600,
+      "setup_time": 200
+    }
+  ],
+  "rewards": [
+    {
+      "type": "gateways:stack",
+      "stack": {
+        "id": "minecraft:netherite_scrap",
+        "count": 1
+      }
+    },
+    {
+      "type": "gateways:experience",
+      "experience": 750
+    }
+  ],
+  "rules": {
+    "spacing": 24
+  }
+}
