@@ -19,19 +19,19 @@ public class RiftStabilizerBlockEntity extends BlockEntity {
 
     private static final String TAG_LEVEL = "Level";
 
-    private int level = 1;
+    private int stabilizerLevel = 1;
 
     public RiftStabilizerBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.RIFT_STABILIZER_BE.get(), pos, state);
     }
 
     public int getStabilizerLevel() {
-        return this.level;
+        return this.stabilizerLevel;
     }
 
     /** Applies a new level and refreshes the world stabilizer registry immediately. */
     public void setLevel(int newLevel) {
-        this.level = newLevel;
+        this.stabilizerLevel = newLevel;
         this.setChanged();
         if (this.level instanceof ServerLevel serverLevel) {
             StabilizerTracker.update(serverLevel, this.worldPosition, newLevel);
@@ -41,20 +41,20 @@ public class RiftStabilizerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt(TAG_LEVEL, this.level);
+        tag.putInt(TAG_LEVEL, this.stabilizerLevel);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.level = tag.contains(TAG_LEVEL) ? Math.max(1, Math.min(3, tag.getInt(TAG_LEVEL))) : 1;
+        this.stabilizerLevel = tag.contains(TAG_LEVEL) ? Math.max(1, Math.min(3, tag.getInt(TAG_LEVEL))) : 1;
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
         if (this.level instanceof ServerLevel serverLevel) {
-            StabilizerTracker.add(serverLevel, this.worldPosition, this.level);
+            StabilizerTracker.add(serverLevel, this.worldPosition, this.stabilizerLevel);
         }
     }
 

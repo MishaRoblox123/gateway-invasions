@@ -70,7 +70,7 @@ public class GatewayInvasions {
         NeoForge.EVENT_BUS.addListener(InvasionCommand::register);
 
         // Reset the stabilizer registry when a server stops so a reload starts clean.
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> StabilizerTracker.clearAll(event.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent stopEvent) -> StabilizerTracker.clearAll(stopEvent.getServer()));
 
         GatewaySpawner.warmup();
         GatewayInvasions.LOGGER.info("Gateway Invasions initialized (addon for Gateways to Eternity).");

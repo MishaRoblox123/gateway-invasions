@@ -4,14 +4,14 @@ import net.gatewayinvasions.registry.ModRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
-import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -36,7 +36,7 @@ import javax.annotation.Nullable;
  * <p>Right-click upgrades: diamond block (I -&gt; II), netherite block (II -&gt; III).
  * A wrong item or an already-maxed stabilizer consumes nothing.
  */
-public class RiftStabilizerBlock extends BaseEntityBlock {
+public class RiftStabilizerBlock extends Block implements EntityBlock {
 
     /** Blockstate property holding the current stabilizer level (1-3). */
     public static final IntegerProperty LEVEL = IntegerProperty.create("level", 1, 3);
@@ -55,11 +55,6 @@ public class RiftStabilizerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
-    }
-
-    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RiftStabilizerBlockEntity(pos, state);
     }
@@ -67,11 +62,14 @@ public class RiftStabilizerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) {
+        if (level.isClientSide || type != ModRegistry.RIFT_STABILIZER_BE.get()) {
             return null;
         }
-        return createTickerHelper(type, ModRegistry.RIFT_STABILIZER_BE.get(),
-            (be, lvl, pos1, state1) -> RiftStabilizerBlockEntity.serverTick(lvl, pos1, state1, be));
+        // Server-side ambient particle ticker; safe cast because the type was just checked.
+        @SuppressWarnings("unchecked")
+        BlockEntityTicker<T> ticker = (BlockEntityTicker<T>) (BlockEntityTicker<RiftStabilizerBlockEntity>)
+            (be, lvl, pos1, state1) -> RiftStabilizerBlockEntity.serverTick(lvl, pos1, state1, be);
+        return ticker;
     }
 
     /**

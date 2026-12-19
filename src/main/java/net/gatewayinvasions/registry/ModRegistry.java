@@ -11,7 +11,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.function.Supplier;
 
@@ -24,7 +25,7 @@ public final class ModRegistry {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(GatewayInvasions.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(GatewayInvasions.MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-        DeferredRegister.create(NeoForgeRegistries.BLOCK_ENTITY_TYPES, GatewayInvasions.MODID);
+        DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, GatewayInvasions.MODID);
 
     /**
      * The Rift Stabilizer block. Emits red light proportional to its level and drops
