@@ -39,7 +39,7 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
    (10 % chance of a shovel or, half of those, a tier sword), and every wave mob glows for
    the whole invasion, falls damage-free and always knows where the players are.
    Completion rewards are rolled from the `rewards` slots.
-8. **Rift Stabilizer** – a craftable block (nether star surrounded by 8 diamonds, functional blocks tab)
+8. **Rift Stabilizer** – a craftable block (nether star in the center, a netherite ingot on top, 7 diamonds around it; functional blocks tab)
    that globally prevents new portals from generating: level I seals tier-1 rifts, level II tiers 1-2,
    level III all tiers. Right-click with a diamond block upgrades I to II, a netherite block upgrades
    II to III (wrong items are not consumed). The level is stored in the block entity NBT, survives
