@@ -7,9 +7,15 @@
     "DDD"
   ],
   "key": {
-    "D": "minecraft:diamond",
-    "N": "minecraft:netherite_ingot",
-    "S": "minecraft:nether_star"
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    }
   },
   "result": {
     "id": "gatewayinvasions:rift_stabilizer",
