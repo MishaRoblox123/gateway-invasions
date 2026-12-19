@@ -66,9 +66,10 @@ public class RiftStabilizerBlock extends Block implements EntityBlock {
             return null;
         }
         // Server-side ambient particle ticker; safe cast because the type was just checked.
+        // NeoForge's BlockEntityTicker.tick passes (level, pos, state, blockEntity).
         @SuppressWarnings("unchecked")
         BlockEntityTicker<T> ticker = (BlockEntityTicker<T>) (BlockEntityTicker<RiftStabilizerBlockEntity>)
-            (be, lvl, pos1, state1) -> RiftStabilizerBlockEntity.serverTick(lvl, pos1, state1, be);
+            (lvl, pos1, state1, be) -> RiftStabilizerBlockEntity.serverTick(lvl, pos1, state1, be);
         return ticker;
     }
 
