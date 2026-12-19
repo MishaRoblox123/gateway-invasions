@@ -13,5 +13,16 @@
   "cmd.gatewayinvasions.status.pending": "- Запланированный портал на %s (%s), открытие через %s мин.",
   "cmd.gatewayinvasions.players_only": "Эта команда доступна только игроку.",
   "cmd.gatewayinvasions.spawned_all": "Открыто порталов: %s (для всех игроков).",
-  "cmd.gatewayinvasions.spawn_failed": "Не удалось найти безопасное место для портала."
+  "cmd.gatewayinvasions.spawn_failed": "Не удалось найти безопасное место для портала.",
+  "block.gatewayinvasions.rift_stabilizer": "Стабилизатор разрывов",
+  "block.gatewayinvasions.rift_stabilizer.tooltip": "Устройство для стабилизации пространственных разрывов.",
+  "block.gatewayinvasions.rift_stabilizer.level": "Уровень: %s",
+  "block.gatewayinvasions.rift_stabilizer.blocks1": "Блокирует разрывы 1 тира.",
+  "block.gatewayinvasions.rift_stabilizer.blocks2": "Блокирует разрывы 1-2 тиров.",
+  "block.gatewayinvasions.rift_stabilizer.blocks3": "Блокирует разрывы 1-3 тиров.",
+  "block.gatewayinvasions.rift_stabilizer.upgrade_hint": "Улучшение: алмазный блок (II), незеритовый блок (III).",
+  "msg.gatewayinvasions.rift_blocked": "Стабилизатор закрыл разрыв %s тира!",
+  "msg.gatewayinvasions.stabilizer_upgraded2": "Стабилизатор разрывов улучшен до II уровня!",
+  "msg.gatewayinvasions.stabilizer_upgraded3": "Стабилизатор разрывов улучшен до III уровня!",
+  "msg.gatewayinvasions.stabilizer_max": "Стабилизатор достиг максимального уровня!"
 }

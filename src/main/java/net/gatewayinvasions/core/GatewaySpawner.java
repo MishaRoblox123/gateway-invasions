@@ -73,6 +73,17 @@ public final class GatewaySpawner {
      */
     public static boolean spawnGateway(ServerLevel level, BlockPos pos, List<ServerPlayer> targets, boolean needsPlatform, int forcedTier) {
         int tier = forcedTier > 0 ? forcedTier : tierForGroup(level, targets);
+
+        // Rift Stabilizer check: before anything is created, a stabilizer able to seal
+        // this tier cancels the generation entirely. Every spawn path of the mod
+        // (daily scheduler and the spawn command) funnels through this single method.
+        int stabilizerLevel = StabilizerTracker.getMaxLevel(level);
+        if (stabilizerLevel >= tier) {
+            GatewayInvasions.LOGGER.info("A tier {} rift was sealed by a level {} Rift Stabilizer.", tier, stabilizerLevel);
+            announceBlocked(level, pos, tier, targets);
+            return false;
+        }
+
         DynamicHolder<Gateway> holder = pickGateway(level, tier);
         if (!holder.isBound()) {
             GatewayInvasions.LOGGER.error("No bound Gateway definition could be resolved; skipping portal spawn.");
@@ -280,6 +291,21 @@ public final class GatewaySpawner {
                 pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, 150, 1.5, 2.0, 1.5, 0.6);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, 1.0, 1.0, 1.0, 0.02);
+        }
+    }
+
+    /**
+     * Tells the portal's targets and everyone nearby that a stabilizer sealed the rift,
+     * so a cancelled generation is visible instead of silent.
+     */
+    private static void announceBlocked(ServerLevel level, BlockPos pos, int tier, List<ServerPlayer> targets) {
+        Component msg = Component.translatable("msg.gatewayinvasions.rift_blocked", tier)
+            .withStyle(ChatFormatting.DARK_RED);
+
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < 64 * 64 || targets.contains(player)) {
+                player.sendSystemMessage(msg);
+            }
         }
     }
 

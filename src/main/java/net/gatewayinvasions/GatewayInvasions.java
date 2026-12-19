@@ -7,14 +7,19 @@ import net.gatewayinvasions.core.DynamicGatewayDatapack;
 import net.gatewayinvasions.core.GatewaySpawner;
 import net.gatewayinvasions.core.InvasionScheduler;
 import net.gatewayinvasions.core.PortalMarker;
+import net.gatewayinvasions.core.StabilizerTracker;
 import net.gatewayinvasions.core.WaveMobEnhancer;
 import net.gatewayinvasions.event.GateEventHandler;
+import net.gatewayinvasions.registry.ModRegistry;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.slf4j.Logger;
 
 /**
@@ -38,6 +43,18 @@ public class GatewayInvasions {
         // ModConfigEvent lives on the FML mod bus, not the NeoForge game bus.
         modBus.addListener(DynamicGatewayDatapack::onConfigReloaded);
 
+        // Rift Stabilizer block, item and block entity.
+        ModRegistry.BLOCKS.register(modBus);
+        ModRegistry.ITEMS.register(modBus);
+        ModRegistry.BLOCK_ENTITIES.register(modBus);
+
+        // The stabilizer item appears in the functional blocks creative tab.
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                event.accept(ModRegistry.RIFT_STABILIZER_ITEM);
+            }
+        });
+
         modBus.addListener(this::commonSetup);
     }
 
@@ -51,6 +68,9 @@ public class GatewayInvasions {
 
         // /gatewayinvasions status|spawn
         NeoForge.EVENT_BUS.addListener(InvasionCommand::register);
+
+        // Reset the stabilizer registry when a server stops so a reload starts clean.
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> StabilizerTracker.clearAll(event.getServer()));
 
         GatewaySpawner.warmup();
         GatewayInvasions.LOGGER.info("Gateway Invasions initialized (addon for Gateways to Eternity).");

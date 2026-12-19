@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "level=1": { "model": "gatewayinvasions:block/rift_stabilizer_1" },
+    "level=2": { "model": "gatewayinvasions:block/rift_stabilizer_2" },
+    "level=3": { "model": "gatewayinvasions:block/rift_stabilizer_3" }
+  }
+}

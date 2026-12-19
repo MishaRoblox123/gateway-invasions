@@ -39,7 +39,15 @@ A [NeoForge 1.21.1](https://neoforged.net/) addon for [Gateways to Eternity](htt
    (10 % chance of a shovel or, half of those, a tier sword), and every wave mob glows for
    the whole invasion, falls damage-free and always knows where the players are.
    Completion rewards are rolled from the `rewards` slots.
-8. **UX** – boss bar with wave progress (GTE's own, toggled via `enableBossBar`), opening sound/particles
+8. **Rift Stabilizer** – a craftable block (nether star surrounded by 8 diamonds, functional blocks tab)
+   that globally prevents new portals from generating: level I seals tier-1 rifts, level II tiers 1-2,
+   level III all tiers. Right-click with a diamond block upgrades I to II, a netherite block upgrades
+   II to III (wrong items are not consumed). The level is stored in the block entity NBT, survives
+   restarts and is removed when the block is broken. The spawner-like block glows red and constantly
+   emits rising red dust particles (more at higher levels); upgrades play a flash, a particle ring and
+   the beacon activation sound. Blocked generation prints "The Rift Stabilizer sealed a tier N rift!"
+   to the portal's players and everyone nearby.
+9. **UX** – boss bar with wave progress (GTE's own, toggled via `enableBossBar`), opening sound/particles
    (`GateEvent.Opened`), completion/failure chat (`GateEvent.Completed` / `GateEvent.Failed`), a vertical
    particle marker above open portals and coordinate chat reminders while nobody is nearby.
 

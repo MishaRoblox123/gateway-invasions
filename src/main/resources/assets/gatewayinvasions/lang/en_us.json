@@ -13,5 +13,16 @@
   "cmd.gatewayinvasions.status.pending": "- Scheduled portal at %s (%s), opening in %s minute(s)",
   "cmd.gatewayinvasions.players_only": "This command must be run by a player.",
   "cmd.gatewayinvasions.spawned_all": "Opened %s Gateway portal(s) for all players.",
-  "cmd.gatewayinvasions.spawn_failed": "Could not find a safe spot for the Gateway nearby."
+  "cmd.gatewayinvasions.spawn_failed": "Could not find a safe spot for the Gateway nearby.",
+  "block.gatewayinvasions.rift_stabilizer": "Rift Stabilizer",
+  "block.gatewayinvasions.rift_stabilizer.tooltip": "A device for stabilizing spatial rifts.",
+  "block.gatewayinvasions.rift_stabilizer.level": "Level: %s",
+  "block.gatewayinvasions.rift_stabilizer.blocks1": "Seals tier 1 rifts.",
+  "block.gatewayinvasions.rift_stabilizer.blocks2": "Seals tier 1-2 rifts.",
+  "block.gatewayinvasions.rift_stabilizer.blocks3": "Seals tier 1-3 rifts.",
+  "block.gatewayinvasions.rift_stabilizer.upgrade_hint": "Upgrade: diamond block (II), netherite block (III).",
+  "msg.gatewayinvasions.rift_blocked": "The Rift Stabilizer sealed a tier %s rift!",
+  "msg.gatewayinvasions.stabilizer_upgraded2": "The Rift Stabilizer has been upgraded to level II!",
+  "msg.gatewayinvasions.stabilizer_upgraded3": "The Rift Stabilizer has been upgraded to level III!",
+  "msg.gatewayinvasions.stabilizer_max": "The Rift Stabilizer has reached its maximum level!"
 }
